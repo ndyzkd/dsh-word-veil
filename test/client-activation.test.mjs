@@ -179,7 +179,7 @@ test('per-conversation veil override falls back to the global switch', () => {
   clearConversationVeilOverride('session-c')
 })
 
-test('pending dot follows due/new, acted, opened and disabled states', () => {
+test('daily dot appears once per natural day and clears after opening', () => {
   const { exports, sandbox } = loadClient()
   const { ctx } = fakeCtx()
   exports.apply(ctx)
@@ -195,14 +195,13 @@ test('pending dot follows due/new, acted, opened and disabled states', () => {
   assert.equal(badge.getSnapshot().on, false, 'opening clears the daily dot')
 
   app.update({ state: { settings: { enabled: true, badge: { enabled: true } } }, summary: { dueCount: 2, newAutoCount: 0, actedToday: false } })
-  assert.equal(badge.getSnapshot().on, true, 'pending reviews light the dot')
-  assert.equal(badge.getSnapshot().reason, 'pending')
+  badge.compute()
+  assert.equal(badge.getSnapshot().on, false, 'pending reviews do not relight the dot on the same day')
 
-  badge.markOpened()
-  assert.equal(badge.getSnapshot().on, false, 'opening the panel clears the dot even while reviews remain due')
-
-  app.update({ state: { settings: { enabled: true, badge: { enabled: true } } }, summary: { dueCount: 2, newAutoCount: 0, actedToday: true } })
-  assert.equal(badge.getSnapshot().on, false, 'one real retrieval clears the dot for the day')
+  badge.openedDay = '2000-01-01'
+  badge.compute()
+  assert.equal(badge.getSnapshot().on, true, 'a new natural day lights one dot again')
+  assert.equal(badge.getSnapshot().reason, 'daily')
 
   app.update({ state: { settings: { enabled: true, badge: { enabled: false } } }, summary: { dueCount: 2, newAutoCount: 1, actedToday: false } })
   assert.equal(badge.getSnapshot().on, false, 'disabled badge stays off')

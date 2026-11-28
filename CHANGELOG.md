@@ -8,7 +8,7 @@
 - Gloss annotation is larger, bolder and higher contrast.
 - Unified the panel visual system: one token-based surface/rhythm/control language, a branded header, pill tab bar, consistent cards, inputs, buttons, tags, stat tiles, empty states and responsive layout across onboarding, today, wordbook, review and settings.
 - Context refinement now defaults on for new settings; if enabled with no provider/model, the panel header and Settings show a red dot + red warning, and no model call is made.
-- Pending sidebar dot now clears when the panel is opened, while later new due/new-auto counts can light it again.
+- Sidebar red dot is now a **once-per-natural-day** reminder: it appears on the first DSH use of the day, stays until the Word Veil panel is opened, then stays off for the rest of that day. Pending counts no longer re-light it on the same day.
 - 69 tests.
 
 ## 1.1.0 (2026-11-28)

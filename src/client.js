@@ -752,9 +752,6 @@ class BadgeStore {
     this.app = app
     this.listeners = new Set()
     this.openedDay = readJson(BADGE_KEY, {})?.openedDay ?? ''
-    const savedBadge = readJson(BADGE_KEY, {})
-    this.openedDue = Number(savedBadge?.openedDue) || 0
-    this.openedNewAuto = Number(savedBadge?.openedNewAuto) || 0
     this.forceUntil = 0
     this.timer = null
     this.previewTimer = null
@@ -779,54 +776,25 @@ class BadgeStore {
   }
 
   compute() {
-    const { state, summary } = this.app.getSnapshot()
+    const { state } = this.app.getSnapshot()
     const enabled = state?.settings?.enabled !== false && state?.settings?.badge?.enabled !== false
     const today = dayKey()
-    const due = Math.max(0, Number(summary?.dueCount) || 0)
-    const newAuto = Math.max(0, Number(summary?.newAutoCount) || 0)
-    if (this.panelOpen && this.openedDay !== today) {
-      this.recordOpened(due, newAuto)
-    } else if (this.panelOpen && (due > this.openedDue || newAuto > this.openedNewAuto)) {
-      this.recordOpened(due, newAuto)
-    }
-    const acted = summary?.actedToday === true
-    const pending = due > 0 || newAuto > 0
-    const unseen = due > this.openedDue || newAuto > this.openedNewAuto
+    const openedToday = this.openedDay === today
     let on = false
     let reason = ''
     if (Date.now() < this.forceUntil) {
       on = true
       reason = 'preview'
-    } else if (enabled) {
-      if (acted) {
-        on = false
-      } else if (this.panelOpen) {
-        on = false
-      } else if (pending && unseen) {
-        on = true
-        reason = 'pending'
-      } else if (this.openedDay !== today) {
-        on = true
-        reason = 'daily'
-      }
+    } else if (enabled && !openedToday) {
+      on = true
+      reason = 'daily'
     }
     this.set({ on, reason })
   }
 
-  recordOpened(due = 0, newAuto = 0) {
-    this.openedDay = dayKey()
-    this.openedDue = Math.max(0, Number(due) || 0)
-    this.openedNewAuto = Math.max(0, Number(newAuto) || 0)
-    writeJson(BADGE_KEY, {
-      openedDay: this.openedDay,
-      openedDue: this.openedDue,
-      openedNewAuto: this.openedNewAuto,
-    })
-  }
-
   markOpened() {
-    const { summary } = this.app.getSnapshot()
-    this.recordOpened(summary?.dueCount, summary?.newAutoCount)
+    this.openedDay = dayKey()
+    writeJson(BADGE_KEY, { openedDay: this.openedDay })
     this.compute()
   }
 

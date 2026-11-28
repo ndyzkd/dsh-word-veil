@@ -140,7 +140,13 @@ test('client boot and commands work against the real local Host routes', async (
     assert.equal(snapshot.state.words.ability.srs.reps, 1)
     assert.equal(snapshot.summary.actedToday, true)
     assert.equal(snapshot.summary.todayGraded, 1)
-    assert.equal(badge.getSnapshot().on, false, 'one retrieval clears the dot for the day')
+    badge.openedDay = ''
+    badge.compute()
+    assert.equal(badge.getSnapshot().on, true, 'a fresh natural day shows the dot')
+    await app.send('gradeWord', { w: 'ability', result: 'good', retrieval: true, mode: 'cn2en' })
+    assert.equal(badge.getSnapshot().on, true, 'grading does not clear the daily dot')
+    badge.markOpened()
+    assert.equal(badge.getSnapshot().on, false, 'opening the panel clears the dot for the day')
   } finally {
     clientApp?.dispose()
     await new Promise((resolve) => server.close(resolve))
