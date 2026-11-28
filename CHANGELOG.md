@@ -6,6 +6,8 @@
 - Wordbook sorting: due date, added time (newest/oldest), mastery (high/low), error risk (high/low), manual unfamiliarity, last reviewed, and alphabetical; the choice is remembered locally.
 - Word matching now respects Chinese word boundaries (Intl.Segmenter), so phrases such as `现在先` no longer match the inner `在先` and produce `previously`.
 - Gloss annotation is larger, bolder and higher contrast.
+- Unified the panel visual system: one token-based surface/rhythm/control language, a branded header, pill tab bar, consistent cards, inputs, buttons, tags, stat tiles, empty states and responsive layout across onboarding, today, wordbook, review and settings.
+- 68 tests.
 
 ## 1.1.0 (2026-11-28)
 
