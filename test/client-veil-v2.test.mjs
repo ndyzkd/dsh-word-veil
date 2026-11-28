@@ -198,6 +198,23 @@ test('word segmentation does not match a term crossing a Chinese word boundary',
   assert.equal(words.some((word) => word.entry.w === 'previously' || word.term === '在先'), false)
 })
 
+test('wordbook sorting covers time, mastery, error risk and manual level', () => {
+  const sandbox = ctxForClient()
+  const words = [
+    { w: 'alpha', addedAt: 100, manualUnknown: 0, srs: { good: 3, reps: 3, interval: 10, lastGrade: 'good', lastAt: 50 } },
+    { w: 'bravo', addedAt: 300, manualUnknown: 2, srs: { again: 4, wrongStreak: 2, lastGrade: 'again', lastAt: 300 } },
+    { w: 'charlie', addedAt: 200, manualUnknown: 0, srs: { reps: 0, lastAt: 0 } },
+  ]
+  const { sortWordbook } = sandbox.__CWB_TEST__
+  assert.equal(sortWordbook(words, 'added-desc').map((word) => word.w).join(','), 'bravo,charlie,alpha')
+  assert.equal(sortWordbook(words, 'added-asc').map((word) => word.w).join(','), 'alpha,charlie,bravo')
+  assert.equal(sortWordbook(words, 'mastery-desc')[0].w, 'alpha')
+  assert.equal(sortWordbook(words, 'error-desc').map((word) => word.w).join(','), 'bravo,alpha,charlie')
+  assert.equal(sortWordbook(words, 'manual-desc')[0].w, 'bravo')
+  assert.equal(sortWordbook(words, 'alpha').map((word) => word.w).join(','), 'alpha,bravo,charlie')
+  assert.equal(words[0].w, 'alpha', 'sorting does not mutate the input')
+})
+
 test('gloss, replace and hover keep the right surface', () => {
   const sandbox = ctxForClient()
   const index = sandbox.__CWB_TEST__.buildContextIndex(packData, ['cet4'])

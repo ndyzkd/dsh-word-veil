@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Right-click a veiled word for a quick menu: lower or reset its manual unfamiliarity level, and undo the most recent “I know this” action.
+- Wordbook sorting: due date, added time (newest/oldest), mastery (high/low), error risk (high/low), manual unfamiliarity, last reviewed, and alphabetical; the choice is remembered locally.
 - Word matching now respects Chinese word boundaries (Intl.Segmenter), so phrases such as `现在先` no longer match the inner `在先` and produce `previously`.
 - Gloss annotation is larger, bolder and higher contrast.
 

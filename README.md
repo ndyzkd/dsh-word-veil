@@ -13,6 +13,7 @@
 - **Per-conversation switch:** a temporary switch in the conversation header follows the master switch by default. It can show the veil in one conversation without turning on collection, review or the pending badge.
 - **Exam packs:** Primary (PEP + Join In), KET, PET, Gaokao, CET-4, CET-6 and the postgraduate entrance exam. All packs use ECDICT for phonetics, POS and Chinese meanings; pack membership is kept as headword lists.
 - **Word heat:** error rate, recent wrong streaks, lapses, retry quality and manual unfamiliarity drive seven semantic bands. Warm colours are reserved for weak words; cool colours show progress. The legend, hover card and `aria-label` also carry the state as text.
+- **Wordbook sorting:** sort by due date, date added (newest/oldest), mastery (high/low), error risk (high/low), manual unfamiliarity, last reviewed, or alphabetically. The choice is remembered locally.
 - **Review:** recognition and production questions, light/standard/sprint/custom daily limits, a 60-day long-term interval cap, notes, JSON/Markdown export, local backups and corruption recovery.
 - **Local by design:** wordbook data lives under `~/.dsh/plugins-data/dsh-word-veil/`. Auto-capture is off by default and only runs on this machine.
 

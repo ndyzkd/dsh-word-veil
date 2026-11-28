@@ -187,6 +187,17 @@ const DICTS = {
     examDateLabel: '日期',
     wordbookEmpty: '单词本还是空的。',
     wordbookHint: '开启自动收集，或在设置页导入已有进度。',
+    sortBy: '排序',
+    sortDue: '按到期时间',
+    sortAddedNew: '添加时间（新→旧）',
+    sortAddedOld: '添加时间（旧→新）',
+    sortMasteryHigh: '掌握程度（熟→生）',
+    sortMasteryLow: '掌握程度（生→熟）',
+    sortErrorHigh: '易错程度（高→低）',
+    sortErrorLow: '易错程度（低→高）',
+    sortManualHigh: '手动不熟（高→低）',
+    sortLastReviewed: '最近复习',
+    sortAlpha: '字母顺序',
     noMatch: '没有匹配的词。',
     clearFilters: '清空筛选',
     loadMore: '加载更多',
@@ -436,6 +447,17 @@ const DICTS = {
     examDateLabel: 'Date',
     wordbookEmpty: 'Your wordbook is empty.',
     wordbookHint: 'Enable auto-capture or import existing progress in Settings.',
+    sortBy: 'Sort',
+    sortDue: 'Due date',
+    sortAddedNew: 'Date added (newest)',
+    sortAddedOld: 'Date added (oldest)',
+    sortMasteryHigh: 'Mastery (high→low)',
+    sortMasteryLow: 'Mastery (low→high)',
+    sortErrorHigh: 'Error risk (high→low)',
+    sortErrorLow: 'Error risk (low→high)',
+    sortManualHigh: 'Manual unfamiliarity (high→low)',
+    sortLastReviewed: 'Last reviewed',
+    sortAlpha: 'Alphabetical',
     noMatch: 'No matching words.',
     clearFilters: 'Clear filters',
     loadMore: 'Load more',
@@ -1449,6 +1471,10 @@ function WordbookTab({ t, snapshot }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const [packFilter, setPackFilter] = useState('all')
+  const [sort, setSort] = useState(() => {
+    const saved = readJson(WORD_SORT_KEY, 'due')
+    return WORD_SORT_OPTIONS.includes(saved) ? saved : 'due'
+  })
   const [expanded, setExpanded] = useState('')
   const [noteDraft, setNoteDraft] = useState('')
   const [visible, setVisible] = useState(100)
@@ -1459,11 +1485,11 @@ function WordbookTab({ t, snapshot }) {
   const packMap = new Map((snapshot.packs ?? []).map((pack) => [pack.id, pack]))
   const enabledPacks = state?.settings?.packs?.enabled ?? []
   const totalWords = Object.keys(state?.words ?? {}).length
-  useEffect(() => { setVisible(100) }, [query, filter, packFilter])
+  useEffect(() => { setVisible(100) }, [query, filter, packFilter, sort])
   const words = useMemo(() => {
     const list = Object.values(state?.words ?? {})
     const q = query.trim().toLowerCase()
-    return list.filter((word) => {
+    const filtered = list.filter((word) => {
       if (packFilter !== 'all' && !(word.packs ?? []).includes(packFilter)) return false
       if (q && !word.w.includes(q) && !String(word.cn).toLowerCase().includes(q)) return false
       if (filter === 'auto') return word.auto
@@ -1473,8 +1499,9 @@ function WordbookTab({ t, snapshot }) {
       if (filter === 'familiar') return isFamiliarClient(word)
       if (filter === 'parked') return word.autoState === 'parked'
       return true
-    }).sort((a, b) => (a.srs?.due ?? '').localeCompare(b.srs?.due ?? '') || a.w.localeCompare(b.w))
-  }, [state, query, filter, packFilter])
+    })
+    return sortWordbook(filtered, sort)
+  }, [state, query, filter, packFilter, sort])
 
   const run = async (type, payload, key) => {
     setBusy(key)
@@ -1488,6 +1515,11 @@ function WordbookTab({ t, snapshot }) {
     } finally {
       setBusy('')
     }
+  }
+
+  const changeSort = (next) => {
+    setSort(next)
+    writeJson(WORD_SORT_KEY, next)
   }
 
   const addManual = async () => {
@@ -1576,6 +1608,11 @@ function WordbookTab({ t, snapshot }) {
       enabledPacks.length > 1 ? h('div', { className: 'cwb-segmented', style: { marginTop: 8 } },
         h('button', { className: 'cwb-btn', type: 'button', 'data-active': packFilter === 'all' ? 'true' : 'false', onClick: () => setPackFilter('all') }, t('all')),
         enabledPacks.map((id) => h('button', { key: id, className: 'cwb-btn', type: 'button', 'data-active': packFilter === id ? 'true' : 'false', onClick: () => setPackFilter(id) }, packMap.get(id)?.name ?? id))) : null,
+      h('div', { className: 'cwb-split', style: { marginTop: 8 } },
+        h('label', { className: 'cwb-field', style: { flex: '1 1 280px' } },
+          h('span', { className: 'cwb-label' }, t('sortBy')),
+          h('select', { className: 'cwb-input', value: sort, 'aria-label': t('sortBy'), onChange: (event) => changeSort(event.target.value) },
+            WORD_SORT_OPTIONS.map((key) => h('option', { key, value: key }, t(WORD_SORT_LABEL[key])))))),
       h('div', { className: 'cwb-heatLegend', 'aria-label': t('heatLegend') },
         ['hot', 'warm', 'watch', 'collected', 'stable', 'mastered', 'new'].map((level) => h('span', { className: 'cwb-heatLegendItem', key: level },
           h('span', { className: 'cwb-heatDot', style: { background: HEAT_LEVELS[level].color } }),
@@ -2233,6 +2270,64 @@ const CJK_CHAR_RE = /[\u4e00-\u9fff]/
 const CHINESE_SEGMENTER = typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function'
   ? new Intl.Segmenter('zh', { granularity: 'word' })
   : null
+
+const WORD_SORT_OPTIONS = [
+  'due', 'added-desc', 'added-asc', 'mastery-desc', 'mastery-asc',
+  'error-desc', 'error-asc', 'manual-desc', 'last-desc', 'alpha',
+]
+const WORD_SORT_KEY = 'dsh-word-veil.wordbook-sort.v1'
+const WORD_SORT_LABEL = {
+  due: 'sortDue',
+  'added-desc': 'sortAddedNew',
+  'added-asc': 'sortAddedOld',
+  'mastery-desc': 'sortMasteryHigh',
+  'mastery-asc': 'sortMasteryLow',
+  'error-desc': 'sortErrorHigh',
+  'error-asc': 'sortErrorLow',
+  'manual-desc': 'sortManualHigh',
+  'last-desc': 'sortLastReviewed',
+  alpha: 'sortAlpha',
+}
+
+function wordMasteryScore(word) {
+  const srs = word?.srs ?? {}
+  const mastered = isMasteredClient(word) ? 1000 : 0
+  return mastered
+    + (Number(srs.reps) || 0) * 10
+    + (Number(srs.good) || 0) * 5
+    + (Number(srs.interval) || 0)
+    - (Number(srs.again) || 0) * 2
+}
+
+function wordErrorScore(word) {
+  const srs = word?.srs ?? {}
+  const again = Number(srs.again) || 0
+  const attempts = (Number(srs.good) || 0) + (Number(srs.hard) || 0) + again
+  const rate = attempts > 0 ? again / attempts : 0
+  return again * 4
+    + (Number(srs.wrongStreak) || 0) * 3
+    + (Number(srs.lapses) || 0) * 2
+    + (Number(word?.manualUnknown) || 0) * 2
+    + rate * 10
+}
+
+function sortWordbook(words, sort = 'due') {
+  const alpha = (a, b) => a.w.localeCompare(b.w)
+  return [...(words ?? [])].sort((a, b) => {
+    if (sort === 'added-desc') return (Number(b.addedAt) || 0) - (Number(a.addedAt) || 0) || alpha(a, b)
+    if (sort === 'added-asc') return (Number(a.addedAt) || 0) - (Number(b.addedAt) || 0) || alpha(a, b)
+    if (sort === 'mastery-desc') return wordMasteryScore(b) - wordMasteryScore(a) || alpha(a, b)
+    if (sort === 'mastery-asc') return wordMasteryScore(a) - wordMasteryScore(b) || alpha(a, b)
+    if (sort === 'error-desc') return wordErrorScore(b) - wordErrorScore(a) || alpha(a, b)
+    if (sort === 'error-asc') return wordErrorScore(a) - wordErrorScore(b) || alpha(a, b)
+    if (sort === 'manual-desc') return (Number(b.manualUnknown) || 0) - (Number(a.manualUnknown) || 0) || alpha(a, b)
+    if (sort === 'last-desc') return (Number(b.srs?.lastAt) || 0) - (Number(a.srs?.lastAt) || 0) || alpha(a, b)
+    if (sort === 'alpha') return alpha(a, b)
+    return (a.srs?.due ?? '').localeCompare(b.srs?.due ?? '') || alpha(a, b)
+  })
+}
+
+
 const CN_STOP = new Set([
   '一个', '一种', '一些', '这个', '那个', '这些', '那些', '这种', '那种', '什么', '怎么', '为什么',
   '我们', '你们', '他们', '她们', '它们', '自己', '大家', '别人', '东西', '事情', '问题', '地方',
@@ -3306,6 +3401,7 @@ function apply(ctx) {
       buildContextIndex, resolveContextualCandidate, buildVocabularyTest,
       scoreVocabularyTest, definitionUsable, primaryMeaningOf, senseForTerm,
       CONTEXT_PHRASES, VocabularyCard, Onboarding, SettingsTab,
+      sortWordbook, wordMasteryScore, wordErrorScore, WORD_SORT_OPTIONS,
       ConversationVeilHeader,
       wordHeat, formatConversationMeta, conversationVeilEnabled, setConversationVeilOverride,
       clearConversationVeilOverride, conversationVeilOverrides,
