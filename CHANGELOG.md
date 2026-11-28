@@ -10,7 +10,7 @@
 - Definition quality gate: direct-source/override-only Chinese definitions, `reviewed`/`verified`/`blocked` status, blocked words excluded from veil, vocabulary tests and review; source overrides for core high-risk words.
 - Optional context refinement via DSH `ctx.llm`: off by default, candidate-whitelist validation, short sentence only, timeout and local fallback.
 - New Host commands `markUnfamiliar` / `setKnown`; persisted `manualUnknown` and `veil` settings; route tests and client tests.
-- 63 tests; updated privacy/security/readme/docs for opt-in model use.
+- 65 tests; updated privacy/security/readme/docs for opt-in model use.
 
 ## 1.0.0 (2026-11-19)
 
