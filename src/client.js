@@ -1090,6 +1090,8 @@ const STYLES = `
 .cwb-warnChip:hover{background:color-mix(in srgb,var(--cwb-danger) 14%,transparent)}
 .cwb-warnDot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--cwb-danger);box-shadow:0 0 0 3px color-mix(in srgb,var(--cwb-danger) 13%,transparent)}
 .cwb-warnLine{display:flex;align-items:flex-start;gap:7px;margin-top:9px;padding:9px 10px;border:1px solid color-mix(in srgb,var(--cwb-danger) 22%,transparent);border-radius:9px;background:color-mix(in srgb,var(--cwb-danger) 7%,transparent);color:var(--cwb-danger);font-size:11.5px;line-height:1.5}
+.cwb-highlight{animation:cwb-highlight 1.8s cubic-bezier(.2,0,0,1)}
+@keyframes cwb-highlight{0%,100%{border-color:var(--cwb-line);box-shadow:0 1px 2px color-mix(in srgb,var(--cwb-ink) 5%,transparent)}25%{border-color:var(--cwb-danger);box-shadow:0 0 0 4px color-mix(in srgb,var(--cwb-danger) 14%,transparent)}}
 .cwb-examSwitch{gap:5px;flex-wrap:nowrap;overflow-x:auto;padding:5px;border:1px solid var(--cwb-line);border-radius:var(--cwb-radius);background:var(--cwb-surface-2);scrollbar-width:thin}
 .cwb-examSwitch .cwb-label{flex:none;padding:0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
 .cwb-examSwitch .cwb-btn{flex:none;height:27px;padding:0 10px;border-color:transparent;background:transparent;box-shadow:none;color:var(--cwb-ink-2);font-size:12px}
@@ -2195,7 +2197,7 @@ function SettingsTab({ t, snapshot }) {
           h('input', { className: 'cwb-input', type: 'number', min: 7, max: 365, value: maxInterval, onChange: (event) => setMaxInterval(Number(event.target.value) || 60) })),
         h('div', { className: 'cwb-field' }, h('span', { className: 'cwb-label' }, t('srsHint')))),
       h('div', { className: 'cwb-actions' }, h('button', { className: 'cwb-btn', type: 'button', disabled: Boolean(busy), onClick: saveSrs }, t('saveSrs')))),
-    h('section', { className: 'cwb-card' },
+    h('section', { className: 'cwb-card', id: 'cwb-refine-section' },
       h('h3', null, t('veilDisplay')),
       h('div', { className: 'cwb-segmented' }, ['gloss', 'replace', 'hover'].map((key) => h('button', {
         key,
@@ -2214,9 +2216,9 @@ function SettingsTab({ t, snapshot }) {
       ),
       refineEnabled ? h('div', { className: 'cwb-split', style: { marginTop: 8 } },
         h('label', { className: 'cwb-field' }, h('span', { className: 'cwb-label' }, t('veilProvider')),
-          h('input', { className: 'cwb-input', value: refineProvider, onChange: (event) => setRefineProvider(event.target.value) })),
+          h('input', { className: 'cwb-input', id: 'cwb-refine-provider', value: refineProvider, onChange: (event) => setRefineProvider(event.target.value) })),
         h('label', { className: 'cwb-field' }, h('span', { className: 'cwb-label' }, t('veilModel')),
-          h('input', { className: 'cwb-input', value: refineModel, onChange: (event) => setRefineModel(event.target.value) }))) : null,
+          h('input', { className: 'cwb-input', id: 'cwb-refine-model', value: refineModel, onChange: (event) => setRefineModel(event.target.value) }))) : null,
       refineEnabled && (!refineProvider.trim() || !refineModel.trim())
         ? h('div', { className: 'cwb-warnLine' },
           h('span', { className: 'cwb-warnDot', 'aria-hidden': 'true' }),
@@ -3505,6 +3507,17 @@ function Shell({ t, snapshot }) {
     setBusy('off')
     try { await app.send('updateSettings', { enabled: false }) } catch { /* app surfaces the error */ } finally { setBusy('') }
   }
+  const goRefine = () => {
+    setTab('settings')
+    window.setTimeout(() => {
+      const target = document.getElementById('cwb-refine-section')
+      if (!target) return
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      target.classList.add('cwb-highlight')
+      document.getElementById('cwb-refine-provider')?.focus?.({ preventScroll: true })
+      window.setTimeout(() => target.classList.remove('cwb-highlight'), 1800)
+    }, 60)
+  }
   return h('div', { className: 'cwb-shell' },
     h('header', { className: 'cwb-header' },
       h('div', { className: 'cwb-titleRow' },
@@ -3514,7 +3527,7 @@ function Shell({ t, snapshot }) {
             type: 'button',
             className: 'cwb-warnChip',
             title: t('refineNeedsConfigHint'),
-            onClick: () => setTab('settings'),
+            onClick: goRefine,
           }, h('span', { className: 'cwb-warnDot', 'aria-hidden': 'true' }), t('refineNeedsConfig')) : null,
           h('span', { className: 'cwb-status', 'data-on': snapshot.connected ? 'true' : 'false' },
             h('span', { className: 'cwb-statusDot', 'aria-hidden': 'true' }),
