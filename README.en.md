@@ -45,18 +45,12 @@ In **Plugins → Add plugin**, paste:
 https://github.com/ndyzkd/dsh-word-veil
 ```
 
-If this network only reaches GitHub over SSH/443, use:
-
-```text
-git+ssh://git@github.com/ndyzkd/dsh-word-veil.git
-```
-
 DSH treats it as a Git install source, reads the repository's `package.json` and `dsh.bundle`, then installs and enables the bundle. Restart DSH once so the client module is picked up.
 
 If the installer reports `connection to github.com timed out`, use the mirrored tarball instead (it skips the Git host probe):
 
 ```text
-https://ghfast.top/https://raw.githubusercontent.com/ndyzkd/dsh-word-veil/main/dist/dsh-word-veil-1.2.0.tgz
+https://ghproxy.net/https://raw.githubusercontent.com/ndyzkd/dsh-word-veil/main/dist/dsh-word-veil-1.2.0.tgz
 ```
 
 ### From the GitHub source (manual clone)

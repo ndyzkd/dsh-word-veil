@@ -45,18 +45,12 @@
 https://github.com/ndyzkd/dsh-word-veil
 ```
 
-如果当前网络只能走 SSH/443，可改用：
-
-```text
-git+ssh://git@github.com/ndyzkd/dsh-word-veil.git
-```
-
 DSH 会把它当作 Git 安装源，读取仓库里的 `package.json` 和 `dsh.bundle`，然后安装/启用 bundle。安装后需要重启 DSH 让客户端模块加载。
 
 如果 DSH 安装器报 `connection to github.com timed out`，用 GitHub 镜像的 tarball（不经过 Git host 探测）：
 
 ```text
-https://ghfast.top/https://raw.githubusercontent.com/ndyzkd/dsh-word-veil/main/dist/dsh-word-veil-1.2.0.tgz
+https://ghproxy.net/https://raw.githubusercontent.com/ndyzkd/dsh-word-veil/main/dist/dsh-word-veil-1.2.0.tgz
 ```
 
 ### 从 GitHub 源码（手动克隆）
