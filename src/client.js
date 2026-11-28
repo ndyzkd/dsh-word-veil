@@ -80,6 +80,7 @@ const DICTS = {
     vocabApplyManual: '保存手填词汇量',
     vocabSkipHint: '不测也可以先用默认 1000 词。',
     veilDisplay: '词纱显示方式',
+    veilDisplayHint: '切换显示方式会立即生效；每段上限和语境精修保存后生效。',
     veilGloss: '注释（推荐）',
     veilReplace: '替换',
     veilHover: '悬停',
@@ -342,6 +343,7 @@ const DICTS = {
     vocabApplyManual: 'Save manual vocabulary',
     vocabSkipHint: 'You can start with the default 1000 words.',
     veilDisplay: 'Veil display',
+    veilDisplayHint: 'Changing the display mode applies immediately; the paragraph cap and refinement save with the button.',
     veilGloss: 'Gloss (recommended)',
     veilReplace: 'Replace',
     veilHover: 'Hover',
@@ -2094,6 +2096,13 @@ function SettingsTab({ t, snapshot }) {
     },
   }, 'veil')
 
+  const applyDisplay = async (key) => {
+    const previous = display
+    setDisplay(key)
+    const ok = await run('updateSettings', { veil: { display: key } }, `display-${key}`)
+    if (!ok) setDisplay(previous)
+  }
+
   const addExam = async () => {
     if (!examName.trim() || !examDate) return
     const next = [...(settings.examDates ?? []), { id: `exam-${Date.now()}`, name: examName.trim(), date: examDate }]
@@ -2172,8 +2181,10 @@ function SettingsTab({ t, snapshot }) {
         type: 'button',
         className: 'cwb-btn',
         'data-active': display === key ? 'true' : 'false',
-        onClick: () => setDisplay(key),
+        disabled: Boolean(busy),
+        onClick: () => { void applyDisplay(key) },
       }, t(key === 'gloss' ? 'veilGloss' : key === 'replace' ? 'veilReplace' : 'veilHover')))),
+      h('div', { className: 'cwb-hint', style: { marginTop: 7 } }, t('veilDisplayHint')),
       h('div', { className: 'cwb-split', style: { marginTop: 10 } },
         h('label', { className: 'cwb-field' }, h('span', { className: 'cwb-label' }, t('veilMaxBlock')),
           h('input', { className: 'cwb-input', type: 'number', min: 0, max: 5, value: maxPerBlock, onChange: (event) => setMaxPerBlock(Number(event.target.value) || 0) })),
