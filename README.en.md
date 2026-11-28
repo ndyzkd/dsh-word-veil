@@ -2,7 +2,7 @@
 
 > A display-layer word veil for DeepSeek Harness. Exam words in assistant replies are shown in English while the original Chinese stays in the session; a wordbook and spaced review live beside it.
 
-**Status:** `v1.1.0` preview, `v1.0.0` first public release. Desktop DSH only. No telemetry. The local veil never makes network requests. Context refinement is on by default, but it stays inert until a provider and model are configured; then it uses only the configured DSH model.
+**Status:** `v1.2.0` preview, `v1.0.0` first public release. Desktop DSH only. No telemetry. The local veil never makes network requests. Context refinement is on by default, but it stays inert until a provider and model are configured; then it uses only the configured DSH model.
 
 **Language:** 中文 README: [`README.md`](README.md).
 
@@ -37,7 +37,23 @@ The IELTS and TOEFL packs are sourced headword lists, not official ETS/Cambridge
 
 ## Install
 
-### From the GitHub source (current)
+### Install directly in DSH (GitHub)
+
+In **Plugins → Add plugin**, paste:
+
+```text
+https://github.com/ndyzkd/dsh-word-veil
+```
+
+If this network only reaches GitHub over SSH/443, use:
+
+```text
+git+ssh://git@github.com/ndyzkd/dsh-word-veil.git
+```
+
+DSH treats it as a Git install source, reads the repository's `package.json` and `dsh.bundle`, then installs and enables the bundle. Restart DSH once so the client module is picked up.
+
+### From the GitHub source (manual clone)
 
 1. Clone the repository:
 
@@ -49,7 +65,7 @@ The IELTS and TOEFL packs are sourced headword lists, not official ETS/Cambridge
 3. **Fully quit and reopen DSH.** Client modules are scanned at startup; a page refresh alone is not enough.
 4. Open **词纱** from the sidebar and complete the first-run setup.
 
-### From npm (once `dsh-word-veil@1.1.0` is published)
+### From npm (once `dsh-word-veil@1.2.0` is published)
 
 Install the package `dsh-word-veil` through DSH's plugin manager, then fully restart DSH. Until the package is actually published, use the source install above; do not treat this README as a promise that the npm version already exists.
 

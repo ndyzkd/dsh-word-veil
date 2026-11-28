@@ -1,6 +1,6 @@
 {
   "name": "dsh-word-veil",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "词纱（Word Veil）— DSH 对话的词汇量感知、语境注解层，带词本、SRS 复习与雅思/托福级考试词包。",
   "type": "module",
   "main": "lib/index.js",
@@ -74,5 +74,13 @@
         "0.2.2-rc.3": "compatible"
       }
     }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ndyzkd/dsh-word-veil.git"
+  },
+  "homepage": "https://github.com/ndyzkd/dsh-word-veil#readme",
+  "bugs": {
+    "url": "https://github.com/ndyzkd/dsh-word-veil/issues"
   }
 }

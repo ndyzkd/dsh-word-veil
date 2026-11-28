@@ -2,7 +2,7 @@
 
 > 给 DeepSeek Harness 加一层「词纱」：agent 回复里的考试词显示成英文，原中文仍留在会话记录里；旁边有自己的词本和间隔复习。
 
-**状态：** `v1.1.0` 预览，`v1.0.0` 首个公开版。仅支持桌面版 DSH；无遥测。默认本地词纱不联网。语境精修默认开启，但 provider/model 未填写时不会调用模型；填写后才会使用你配置的 DSH 模型。
+**状态：** `v1.2.0` 预览，`v1.0.0` 首个公开版。仅支持桌面版 DSH；无遥测。默认本地词纱不联网。语境精修默认开启，但 provider/model 未填写时不会调用模型；填写后才会使用你配置的 DSH 模型。
 
 **语言：** 本文件为中文说明；English README: [`README.en.md`](README.en.md)。
 
@@ -37,7 +37,23 @@
 
 ## 安装
 
-### 从 GitHub 源码（当前）
+### 在 DSH 里直接安装（GitHub）
+
+在 DSH 左侧 **Plugins → Add plugin** 里粘贴：
+
+```text
+https://github.com/ndyzkd/dsh-word-veil
+```
+
+如果当前网络只能走 SSH/443，可改用：
+
+```text
+git+ssh://git@github.com/ndyzkd/dsh-word-veil.git
+```
+
+DSH 会把它当作 Git 安装源，读取仓库里的 `package.json` 和 `dsh.bundle`，然后安装/启用 bundle。安装后需要重启 DSH 让客户端模块加载。
+
+### 从 GitHub 源码（手动克隆）
 
 ```bash
 git clone https://github.com/ndyzkd/dsh-word-veil.git
@@ -47,7 +63,7 @@ git clone https://github.com/ndyzkd/dsh-word-veil.git
 2. **完全退出 DSH 再打开**（客户端模块在启动时扫描，只刷新页面不够）。
 3. 从左侧栏打开 **词纱**，按引导选择词包和每日档位。
 
-### 从 npm（`dsh-word-veil@1.1.0` 发布后）
+### 从 npm（`dsh-word-veil@1.2.0` 发布后）
 
 在 DSH 插件管理器里安装 `dsh-word-veil`，然后完整重启 DSH。未实际发布前请用上面的源码安装；不要把这个 README 当成 npm 已发布的承诺。
 

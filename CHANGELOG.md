@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (2026-11-28)
 
 - Right-click a veiled word for a quick menu: lower or reset its manual unfamiliarity level, and undo the most recent “I know this” action.
 - Display mode buttons now apply immediately (gloss/replace/hover), instead of waiting for the separate save button.
