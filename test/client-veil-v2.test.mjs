@@ -142,6 +142,21 @@ test('manual unfamiliarity wins over the known threshold', () => {
   assert.equal(segments.filter((segment) => segment.type === 'word').length, 1)
 })
 
+test('vocabulary test exposes 12 quick and 30 accurate questions', () => {
+  const sandbox = ctxForClient()
+  const words = Array.from({ length: 160 }, (_, index) => ({
+    w: `word${index}`,
+    pos: 'n.',
+    cn: `n. 测试${index}`,
+    rank: index * 40 + 10,
+  }))
+  const broad = { cet4: { version: 1, words } }
+  const quick = sandbox.__CWB_TEST__.buildVocabularyTest(broad, ['cet4'], 'simple', () => 0.5)
+  const accurate = sandbox.__CWB_TEST__.buildVocabularyTest(broad, ['cet4'], 'accurate', () => 0.5)
+  assert.equal(quick.items.length, 12)
+  assert.equal(accurate.items.length, 30)
+})
+
 test('gloss, replace and hover keep the right surface', () => {
   const sandbox = ctxForClient()
   const index = sandbox.__CWB_TEST__.buildContextIndex(packData, ['cet4'])
