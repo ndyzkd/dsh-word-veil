@@ -27,6 +27,24 @@ function tempService(options = {}) {
   }
 }
 
+test('disabling context refinement survives a Host restart', () => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'dsh-word-veil-refine-off-'))
+  let service = createService({ dataDir, logger: { warn() {}, error() {} } })
+  try {
+    service.execute({ id: 'refine-onboard', type: 'completeOnboarding', payload: { packs: { enabled: ['cet4'], primary: 'cet4' } } })
+    assert.equal(service.state.settings.veil.refine.enabled, true)
+    const result = service.execute({ id: 'refine-off', type: 'updateSettings', payload: { veil: { refine: { enabled: false } } } })
+    assert.equal(result.ok, true)
+    assert.equal(service.state.settings.veil.refine.enabled, false)
+    service.dispose()
+    service = createService({ dataDir, logger: { warn() {}, error() {} } })
+    assert.equal(service.state.settings.veil.refine.enabled, false, 'explicit false is not replaced by the default')
+  } finally {
+    service.dispose()
+    rmSync(dataDir, { recursive: true, force: true })
+  }
+})
+
 test('manual unfamiliarity and known whitelist persist without touching SRS', () => {
   const ctx = tempService()
   try {
