@@ -12,7 +12,7 @@ function fakeReact() {
   return {
     createElement: (...args) => ({ args }),
     Fragment: 'Fragment',
-    useState: (value) => [value, () => {}],
+    useState: (value) => [typeof value === 'function' ? value() : value, () => {}],
     useEffect: () => {},
     useMemo: (fn) => fn(),
     useCallback: (fn) => fn,
@@ -142,7 +142,7 @@ test('manual unfamiliarity wins over the known threshold', () => {
   assert.equal(segments.filter((segment) => segment.type === 'word').length, 1)
 })
 
-test('gloss, replace and hover keep the right surface and manual heat deepens', () => {
+test('gloss, replace and hover keep the right surface', () => {
   const sandbox = ctxForClient()
   const index = sandbox.__CWB_TEST__.buildContextIndex(packData, ['cet4'])
   const options = { context: '我看电影。', profile: { knownRank: 0, saved: {} } }
@@ -153,7 +153,23 @@ test('gloss, replace and hover keep the right surface and manual heat deepens', 
   assert.equal(replace.find((segment) => segment.type === 'word')?.text, 'watch')
   const hover = sandbox.__CWB_TEST__.transformChineseText('我看电影。', index, 2, { ...options, mode: 'hover' })
   assert.equal(hover.find((segment) => segment.type === 'word')?.text, '看电影')
+})
+
+test('manual heat deepens and UI cards render without a browser', () => {
+  const sandbox = ctxForClient()
   assert.equal(sandbox.__CWB_TEST__.wordHeat({ manualUnknown: 1, srs: {} }).level, 'watch')
   assert.equal(sandbox.__CWB_TEST__.wordHeat({ manualUnknown: 2, srs: {} }).level, 'warm')
   assert.equal(sandbox.__CWB_TEST__.wordHeat({ manualUnknown: 3, srs: {} }).level, 'hot')
+  const t = (key) => key
+  const snapshot = {
+    packs: [{ id: 'cet4', name: 'CET4', wordCount: 9, coreCount: 0, source: 'test' }],
+    state: { settings: { packs: { enabled: ['cet4'], primary: 'cet4' }, veil: { vocab: { knownWords: 1000, knownRank: 1000, source: 'default' } } } },
+    summary: {},
+  }
+  const card = sandbox.__CWB_TEST__.VocabularyCard({ t, snapshot, profile: { knownWords: 1000, knownRank: 1000 }, onChange: () => {}, packIds: ['cet4'] })
+  assert.ok(JSON.stringify(card).includes('cwb-card'))
+  const onboarding = sandbox.__CWB_TEST__.Onboarding({ t, snapshot })
+  assert.ok(onboarding)
+  const settings = sandbox.__CWB_TEST__.SettingsTab({ t, snapshot })
+  assert.ok(settings)
 })

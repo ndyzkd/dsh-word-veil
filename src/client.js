@@ -3099,7 +3099,7 @@ function apply(ctx) {
       buildChineseIndex, transformChineseText, ConversationTextVeil,
       buildContextIndex, resolveContextualCandidate, buildVocabularyTest,
       scoreVocabularyTest, definitionUsable, primaryMeaningOf, senseForTerm,
-      CONTEXT_PHRASES,
+      CONTEXT_PHRASES, VocabularyCard, Onboarding, SettingsTab,
       ConversationVeilHeader,
       wordHeat, formatConversationMeta, conversationVeilEnabled, setConversationVeilOverride,
       clearConversationVeilOverride, conversationVeilOverrides,

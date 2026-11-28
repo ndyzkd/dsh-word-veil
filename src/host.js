@@ -331,7 +331,7 @@ function applyDefinitionQuality(key, word, definitions) {
   const status = override?.status === 'blocked'
     ? 'blocked'
     : override
-      ? 'reviewed'
+      ? (isUsableDefinition(cn) ? 'reviewed' : 'blocked')
       : (isUsableDefinition(cn) ? 'verified' : 'blocked')
   const primarySense = String(override?.primarySense ?? primaryDefinition(cn)).trim()
   return {
