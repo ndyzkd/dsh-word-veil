@@ -1546,7 +1546,7 @@ export function createService(options = {}) {
   })
 }
 
-export const inject = []
+export const inject = ['webServer']
 
 /** Cordis plugin entry: capture events and serve the local routes. */
 export function apply(ctx) {
@@ -1569,9 +1569,11 @@ export function apply(ctx) {
         return dispose
       }, 'dsh-word-veil: session capture')
     }
-    if (typeof ctx?.inject === 'function') {
-      ctx.inject(['webServer'], (scope) => {
-        if (typeof ctx.effect !== 'function') return
+    let registered = false
+    const registerRoutes = (scope) => {
+      if (registered || !scope?.webServer?.register) return false
+      registered = true
+      if (typeof ctx.effect === 'function') {
         ctx.effect(() => {
           try {
             return scope.webServer.register({ kind: 'prefix', path: PREFIX, handler: createRouteHandler(service) })
@@ -1580,7 +1582,11 @@ export function apply(ctx) {
             return () => {}
           }
         }, 'dsh-word-veil: routes')
-      })
+      }
+      return true
+    }
+    if (!registerRoutes(ctx) && typeof ctx?.inject === 'function') {
+      ctx.inject(['webServer'], (scope) => { registerRoutes(scope) })
     }
   } catch (error) {
     try { ctx?.logger?.error?.(`[dsh-word-veil] host apply failed: ${error instanceof Error ? error.message : String(error)}`) } catch { /* ignore */ }
