@@ -52,7 +52,7 @@ Install the package `dsh-word-veil` through DSH's plugin manager, then fully res
 ## Data and license
 
 - **Code:** MIT. See [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md).
-- **Exam packs:** ECDICT (MIT) supplies phonetics, POS and Chinese meanings. Membership lists are derived from public wordlists; their redistribution terms are not established by this project. See [`docs/DATA.md`](docs/DATA.md) and [`data/verified/README.md`](data/verified/README.md) before redistributing the pack data.
+- **Exam packs:** ECDICT (MIT) supplies phonetics, POS and Chinese meanings. Membership lists are derived from public wordlists; their redistribution terms are not established by this project. `packs/definitions.json` contains a small set of manually reviewed overrides for high-risk common words; every displayed string remains source-derived. See [`docs/DATA.md`](docs/DATA.md) and [`data/verified/README.md`](data/verified/README.md) before redistributing the pack data.
 - For a maximally conservative deployment, publish the code and build packs locally from sources you have the right to use.
 - Core tiers are filled by ECDICT frequency; they are not official syllabus orders, and this project is not affiliated with Cambridge, any Chinese exam authority, or DeepSeek.
 

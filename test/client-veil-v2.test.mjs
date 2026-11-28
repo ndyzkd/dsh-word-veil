@@ -90,6 +90,13 @@ test('context index maps phrases to the right English candidate', () => {
     assert.equal(words[0].entry.w, expected, text)
     assert.equal(words[0].text, words[0].term, 'gloss keeps Chinese surface text')
   }
+  const doctor = sandbox.__CWB_TEST__.transformChineseText('我看医生。', index, 2, {
+    mode: 'gloss',
+    context: '我看医生。',
+    profile: { knownRank: 0, saved: {} },
+  }).find((segment) => segment.type === 'word')
+  assert.equal(doctor.entry.w, 'see')
+  assert.equal(doctor.entry.senseZh, '看')
 })
 
 test('known profile hides common words and ambiguous mappings are skipped', () => {
@@ -127,8 +134,23 @@ test('vocabulary test scoring treats correct options as correct and covers bands
   const zero = sandbox.__CWB_TEST__.scoreVocabularyTest(built.items, allWrong)
   assert.ok(perfect.knownWords > 0)
   assert.equal(zero.knownWords, 0)
+  assert.equal(zero.knownRank, 0)
   assert.equal(perfect.confidence, 1)
   assert.equal(zero.confidence, 0)
+})
+
+test('known whitelist hides a word even when manual familiarity exists', () => {
+  const sandbox = ctxForClient()
+  const index = sandbox.__CWB_TEST__.buildContextIndex(packData, ['cet4'])
+  const segments = sandbox.__CWB_TEST__.transformChineseText('我看电影。', index, 2, {
+    mode: 'gloss',
+    context: '我看电影。',
+    profile: {
+      knownRank: 0,
+      saved: { watch: { excludedFromChat: true, manualUnknown: 1, srs: {} } },
+    },
+  })
+  assert.equal(segments.filter((segment) => segment.type === 'word').length, 0)
 })
 
 test('manual unfamiliarity wins over the known threshold', () => {

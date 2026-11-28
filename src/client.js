@@ -1058,7 +1058,7 @@ function VocabularyCard({ t, snapshot, profile, onChange, packIds }) {
     try {
       const ids = packIds?.length ? packIds : (snapshot?.state?.settings?.packs?.enabled ?? [])
       await Promise.all(ids.map((id) => app.loadPack(id)))
-      const built = buildVocabularyTest(app.getSnapshot().packData, ids, nextMode)
+      const built = buildVocabularyTest(app.getSnapshot().packData, ids, nextMode, Math.random, app.getSnapshot().state?.words ?? {})
       if (built.items.length === 0) throw new Error(t('vocabNoData'))
       setItems(built.items)
       setIndex(0)
@@ -1066,6 +1066,7 @@ function VocabularyCard({ t, snapshot, profile, onChange, packIds }) {
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
       setItems(null)
+      setMode('')
     } finally {
       setBusy(false)
     }
@@ -1316,7 +1317,7 @@ function Onboarding({ t, snapshot }) {
         }))))
 }
 
-function buildVocabularyTest(packData, enabled, mode = 'simple', rng = Math.random) {
+function buildVocabularyTest(packData, enabled, mode = 'simple', rng = Math.random, saved = {}) {
   const pool = poolFromPackData(packData, enabled)
   const bands = mode === 'accurate'
     ? [[1, 500], [501, 1000], [1001, 2000], [2001, 3500], [3501, 5000], [5001, 8000]]
@@ -1324,7 +1325,7 @@ function buildVocabularyTest(packData, enabled, mode = 'simple', rng = Math.rand
   const perBand = mode === 'accurate' ? 5 : 4
   const items = []
   for (const [from, to] of bands) {
-    const available = shuffle(pool.filter((word) => word.rank >= from && word.rank <= to), rng)
+    const available = shuffle(pool.filter((word) => word.rank >= from && word.rank <= to && !saved?.[word.w]?.excludedFromChat), rng)
     for (const target of available.slice(0, perBand)) {
       const question = buildQuestion(target, pool, 'en2cn', rng)
       if (!question.options?.length) continue
@@ -1351,7 +1352,7 @@ function scoreVocabularyTest(items, answers) {
     const rate = band.asked > 0 ? band.correct / band.asked : 0
     const width = band.band[1] - band.band[0] + 1
     knownWords += width * rate
-    if (rate < 2 / 3 && allHigh) { knownRank = band.band[0]; allHigh = false }
+    if (rate < 2 / 3 && allHigh) { knownRank = Math.max(0, band.band[0] - 1); allHigh = false }
   }
   if (allHigh && ordered.length > 0) knownRank = ordered[ordered.length - 1].band[1]
   const asked = items.length
@@ -2199,18 +2200,18 @@ function wordHeat(word) {
   const lastAgain = srs.lastGrade === 'again'
   const manualUnknown = Number(word?.manualUnknown) || 0
   const base = { attempts, errors: again, errorRate, manualUnknown }
-  if (!word) return { ...base, level: 'new', ...HEAT_LEVELS.new }
-  if (manualUnknown >= 3) return { ...base, level: 'hot', ...HEAT_LEVELS.hot }
-  if (manualUnknown === 2) return { ...base, level: 'warm', ...HEAT_LEVELS.warm }
-  if (manualUnknown === 1) return { ...base, level: 'watch', ...HEAT_LEVELS.watch }
-  if (attempts === 0) return { ...base, level: 'collected', ...HEAT_LEVELS.collected }
-  // A word that has genuinely stabilized should not stay red just because of old lapses.
-  if (isMasteredClient(word) && recentBad === 0 && !lastAgain) return { ...base, level: 'mastered', ...HEAT_LEVELS.mastered }
-  if (isStubbornClient(word) || errorRate >= 0.5 || recentBad >= 3 || (lastAgain && lapses >= 3)) return { ...base, level: 'hot', ...HEAT_LEVELS.hot }
-  if (errorRate >= 0.3 || recentBad >= 2 || (lastAgain && lapses >= 2)) return { ...base, level: 'warm', ...HEAT_LEVELS.warm }
-  // hard is what the Host records when a retry after a miss is correct; it is still a weak signal.
-  if (errorRate >= 0.15 || recentBad >= 1 || hard > 0 || srs.lastGrade === 'hard') return { ...base, level: 'watch', ...HEAT_LEVELS.watch }
-  return { ...base, level: 'stable', ...HEAT_LEVELS.stable }
+  let result = { level: 'new', ...HEAT_LEVELS.new }
+  if (!word) return { ...base, ...result }
+  if (attempts === 0) result = { level: 'collected', ...HEAT_LEVELS.collected }
+  else if (isMasteredClient(word) && recentBad === 0 && !lastAgain) result = { level: 'mastered', ...HEAT_LEVELS.mastered }
+  else if (isStubbornClient(word) || errorRate >= 0.5 || recentBad >= 3 || (lastAgain && lapses >= 3)) result = { level: 'hot', ...HEAT_LEVELS.hot }
+  else if (errorRate >= 0.3 || recentBad >= 2 || (lastAgain && lapses >= 2)) result = { level: 'warm', ...HEAT_LEVELS.warm }
+  else if (errorRate >= 0.15 || recentBad >= 1 || hard > 0 || srs.lastGrade === 'hard') result = { level: 'watch', ...HEAT_LEVELS.watch }
+  else result = { level: 'stable', ...HEAT_LEVELS.stable }
+  const manualLevel = manualUnknown >= 3 ? 'hot' : manualUnknown === 2 ? 'warm' : manualUnknown === 1 ? 'watch' : ''
+  const severity = { new: 0, collected: 1, stable: 2, watch: 3, warm: 4, hot: 5, mastered: 0 }
+  if (manualLevel && severity[manualLevel] > severity[result.level]) result = { level: manualLevel, ...HEAT_LEVELS[manualLevel] }
+  return { ...base, ...result }
 }
 
 
@@ -2241,8 +2242,8 @@ function buildChineseIndex(packData, enabled) {
     const pack = packData?.[packId]
     if (!pack?.words) continue
     for (const word of pack.words) {
-      for (const term of chineseTerms(word.cn ?? word.sense)) {
-        const entry = { w: word.w, ph: word.ph ?? '', pos: word.pos ?? '', cn: word.cn ?? '', term, packId, rank: word.rank ?? 999999 }
+      for (const term of chineseTerms(word.cn || word.sense)) {
+        const entry = { w: word.w, ph: word.ph ?? '', pos: word.pos ?? '', cn: word.cn || word.sense || '', term, packId, rank: word.rank ?? 999999 }
         const previous = index.get(term)
         if (!previous || entry.rank < previous.rank) index.set(term, entry)
       }
@@ -2259,17 +2260,17 @@ function buildContextIndex(packData, enabled) {
     if (!pack?.words) continue
     for (const word of pack.words) {
       if (!definitionUsable(word)) continue
-      for (const term of chineseTerms(word.cn ?? word.sense)) {
+      for (const term of chineseTerms(word.cn || word.sense)) {
         const list = index.get(term) ?? []
         if (list.length >= 8 || list.some((entry) => entry.w === word.w)) continue
         const entry = {
           w: word.w,
           ph: word.ph ?? '',
           pos: word.pos ?? '',
-          cn: word.cn ?? '',
+          cn: word.cn || word.sense || '',
           primarySense: primaryMeaningOf(word),
           senseZh: senseForTerm(word, term),
-          definitionTerms: chineseTerms(word.cn ?? word.sense),
+          definitionTerms: chineseTerms(word.cn || word.sense),
           term,
           packId,
           rank: word.rank ?? 999999,
@@ -2280,20 +2281,19 @@ function buildContextIndex(packData, enabled) {
       }
     }
   }
-  for (const [phrase, english] of CONTEXT_PHRASES) {
+  for (const [phrase, english, glossZh] of CONTEXT_PHRASES) {
     const entry = byWord.get(english)
     if (!entry || index.has(phrase)) continue
-    index.set(phrase, [{ ...entry, term: phrase, senseZh: senseForTerm(entry, phrase[0]) }])
+    index.set(phrase, [{ ...entry, term: phrase, senseZh: glossZh || senseForTerm(entry, phrase[0]) }])
   }
   return index
 }
 
 const CONTEXT_PHRASES = [
-  ['看电影', 'watch'], ['看电视', 'watch'], ['看书', 'read'], ['看医生', 'see'],
-  ['看起来', 'look'], ['看手机', 'look'], ['看比赛', 'watch'], ['看门', 'guard'],
-  ['打电话', 'call'], ['打球', 'play'], ['做饭', 'cook'], ['开车', 'drive'],
-  ['打开', 'open'], ['开会', 'meet'], ['做作业', 'do'], ['放学', 'finish'],
-  ['上学', 'attend'], ['睡觉', 'sleep'], ['起床', 'get'], ['回家', 'return'],
+  ['看电影', 'watch', '观看'], ['看电视', 'watch', '观看'], ['看书', 'read', '阅读'], ['看医生', 'see', '看'],
+  ['看起来', 'look', '看'], ['看比赛', 'watch', '观看'], ['看门', 'guard', '看门'],
+  ['打电话', 'call', '打电话'], ['打球', 'play', '打球'], ['做饭', 'cook', '做饭'], ['开车', 'drive', '开车'],
+  ['打开', 'open', '打开'], ['开会', 'meet', '开会'], ['睡觉', 'sleep', '睡觉'], ['回家', 'return', '回家'],
 ]
 
 function isKnownByProfile(word, saved, profile) {
@@ -2314,11 +2314,11 @@ function contextTerms(text) {
 }
 
 function phraseCandidate(text, position, lookup) {
-  for (const [phrase, english] of CONTEXT_PHRASES) {
+  for (const [phrase, english, glossZh] of CONTEXT_PHRASES) {
     if (!text.startsWith(phrase, position)) continue
     const list = lookup(phrase) ?? []
     const entry = list.find((item) => item.w === english)
-    if (entry) return { phrase, entry }
+    if (entry) return { phrase, entry: { ...entry, senseZh: glossZh || entry.senseZh } }
   }
   return null
 }
@@ -2411,6 +2411,7 @@ function transformChineseText(text, index, max = 12, options = {}) {
 
 function replacementState(saved, t = fallbackT) {
   if (!saved) return { key: 'new', label: t('stateNew') }
+  if ((saved.manualUnknown ?? 0) > 0) return { key: 'learning', label: t('stateLearning') }
   if (isStubbornClient(saved)) return { key: 'stubborn', label: t('stateStubborn') }
   if (isMasteredClient(saved)) return { key: 'mastered', label: t('stateMastered') }
   if (isFamiliarClient(saved)) return { key: 'familiar', label: t('stateFamiliar') }
@@ -2473,14 +2474,17 @@ class ConversationTextVeil {
     this.contextIndex = new Map()
     this.entryByWord = new Map()
     this.dictionaryKey = ''
+    this.renderKey = ''
     this.settings = {}
     this.state = null
     this.globalEnabled = false
     this.pendingAdds = new Set()
     this.pendingUnknown = new Map()
     this.pendingKnown = new Set()
-    this.modelChoices = new Map()
+    this.rowChoices = new WeakMap()
     this.refinedRows = new WeakSet()
+    this.refineCalls = 0
+    this.spanEntries = new WeakMap()
     this.observer = null
     this.unsubscribe = null
     this.scheduled = false
@@ -2535,6 +2539,20 @@ class ConversationTextVeil {
     this.settings = settings
     this.globalEnabled = settings.enabled === true
     const enabled = settings.packs?.enabled ?? []
+    const renderKey = [
+      settings.veil?.display ?? 'gloss',
+      settings.veil?.maxPerBlock ?? 2,
+      settings.veil?.vocab?.knownRank ?? 1000,
+      settings.veil?.refine?.enabled === true ? 'refine' : 'local',
+      settings.veil?.refine?.provider ?? '',
+      settings.veil?.refine?.model ?? '',
+    ].join('|')
+    if (renderKey !== this.renderKey) {
+      this.renderKey = renderKey
+      this.rowChoices = new WeakMap()
+      this.refinedRows = new WeakSet()
+      this.restore(document)
+    }
     const packKey = enabled.map((id) => {
       const pack = snapshot.packData?.[id]
       return `${id}:${pack?.version ?? ''}:${pack?.wordCount ?? pack?.words?.length ?? 0}`
@@ -2591,6 +2609,7 @@ class ConversationTextVeil {
   scan() {
     if (this.disposed || this.scanning) return
     this.scanning = true
+    this.refineCalls = 0
     try {
       const containers = document.querySelectorAll('[data-conversation-content]')
       if (containers.length === 0) {
@@ -2626,6 +2645,8 @@ class ConversationTextVeil {
   async refineRow(row) {
     const refine = this.settings.veil?.refine
     if (!refine?.enabled || !refine.provider || !refine.model || this.refinedRows.has(row)) return
+    const limit = Math.max(1, Math.min(4, Number(refine.maxSentencesPerReply) || 2))
+    if (this.refineCalls >= limit) return
     this.refinedRows.add(row)
     const text = String(row.textContent ?? '')
     if (text.length < 2) return
@@ -2639,6 +2660,7 @@ class ConversationTextVeil {
       if (candidates.length >= 12) break
     }
     if (candidates.length === 0) return
+    this.refineCalls++
     try {
       const result = await api('/sense', {
         method: 'POST',
@@ -2650,9 +2672,20 @@ class ConversationTextVeil {
           model: refine.model,
         }),
       })
+      const choices = new Map()
       for (const [term, word] of Object.entries(result?.choices ?? {})) {
-        if (typeof word === 'string') this.modelChoices.set(term, word)
+        if (typeof word === 'string') choices.set(term, word)
       }
+      const container = row.closest?.('[data-conversation-content]')
+      const sessionId = container?.getAttribute?.('data-conversation-session') || ''
+      const stillEnabled = this.settings.veil?.refine?.enabled === true
+        && this.settings.veil?.refine?.provider === refine.provider
+        && this.settings.veil?.refine?.model === refine.model
+      if (this.disposed || !row.isConnected || !this.isEnabled(sessionId) || !stillEnabled) {
+        this.restore(row)
+        return
+      }
+      this.rowChoices.set(row, choices)
       this.restore(row)
       this.transformRow(row)
     } catch { /* local fallback is already rendered */ }
@@ -2678,7 +2711,7 @@ class ConversationTextVeil {
     const mode = this.settings.veil?.display ?? 'replace'
     const perBlock = Number(this.settings.veil?.maxPerBlock ?? 2)
     const profile = {
-      knownRank: Number(this.settings.veil?.vocab?.knownRank ?? 0),
+      knownRank: Number(this.settings.veil?.vocab?.knownRank ?? 1000),
       saved: this.state?.words ?? {},
       pendingKnown: this.pendingKnown,
     }
@@ -2689,7 +2722,7 @@ class ConversationTextVeil {
       const budget = Math.max(0, perBlock - already)
       if (budget <= 0) continue
       const context = block.textContent || node.nodeValue
-      const segments = transformChineseText(node.nodeValue, this.contextIndex, budget, { mode, profile, context, choices: this.modelChoices })
+      const segments = transformChineseText(node.nodeValue, this.contextIndex, budget, { mode, profile, context, choices: this.rowChoices.get(row) ?? null })
       const words = segments.filter((segment) => segment.type === 'word').length
       if (words === 0) continue
       const fragment = document.createDocumentFragment()
@@ -2713,6 +2746,7 @@ class ConversationTextVeil {
           span.appendChild(gloss)
         }
         this.decorateSpan(span, segment.entry)
+        this.spanEntries.set(span, segment.entry)
         fragment.appendChild(span)
       }
       node.parentNode?.replaceChild(fragment, node)
@@ -2732,8 +2766,13 @@ class ConversationTextVeil {
 
   refreshStates() {
     if (typeof document === 'undefined') return
-    for (const span of document.querySelectorAll('.cwb-enword')) {
-      const entry = this.entryForWord(span.dataset.cwbWord)
+    for (const span of [...document.querySelectorAll('.cwb-enword')]) {
+      const word = span.dataset.cwbWord
+      if (this.state?.words?.[word]?.excludedFromChat) {
+        span.replaceWith(document.createTextNode(span.dataset.cwbOriginal ?? span.textContent ?? ''))
+        continue
+      }
+      const entry = this.spanEntries.get(span) ?? this.entryForWord(word)
       if (!entry) continue
       this.decorateSpan(span, entry)
     }
@@ -2749,7 +2788,7 @@ class ConversationTextVeil {
 
   showTip(span) {
     if (typeof document === 'undefined' || !span?.isConnected) return
-    const entry = this.entryForWord(span.dataset.cwbWord)
+    const entry = this.spanEntries.get(span) ?? this.entryForWord(span.dataset.cwbWord)
     if (!entry) return
     this.ensureTip()
     const saved = this.effectiveSavedWord(entry.w)

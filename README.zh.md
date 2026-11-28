@@ -50,7 +50,7 @@ git clone https://github.com/ndyzkd/dsh-word-veil.git
 ## 数据与许可
 
 - **代码**：MIT，见 [`LICENSE`](LICENSE) 和 [`NOTICE.md`](NOTICE.md)。
-- **考试包**：ECDICT（MIT）提供音标、词性和中文；成员词头来自公开词表，但这些词表的再分发条款尚未确认。发布或再分发词包前请阅读 [`docs/DATA.md`](docs/DATA.md) 和 [`data/verified/README.md`](data/verified/README.md)。
+- **考试包**：ECDICT（MIT）提供音标、词性和中文；成员词头来自公开词表，但这些词表的再分发条款尚未确认。`packs/definitions.json` 只含少量人工复核的高风险常用词 override，显示文本仍来自源数据。发布或再分发词包前请阅读 [`docs/DATA.md`](docs/DATA.md) 和 [`data/verified/README.md`](data/verified/README.md)。
 - 最保守的部署方式是只发布代码，用户在本地用自己有权使用的词表构建词包。
 - 核心层按 ECDICT 词频补齐，不是官方大纲顺序；本项目与剑桥、任何中国考试机构、DeepSeek 均无隶属关系。
 

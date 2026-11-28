@@ -327,7 +327,8 @@ function isUsableDefinition(value) {
 
 function applyDefinitionQuality(key, word, definitions) {
   const override = definitions?.words?.[key]
-  const cn = String(override?.cn ?? word.cn ?? '').trim()
+  const sourceCn = String(word.cn ?? '').trim() || String(word.sense ?? '').trim()
+  const cn = String(override?.cn ?? sourceCn).trim()
   const status = override?.status === 'blocked'
     ? 'blocked'
     : override
@@ -443,8 +444,8 @@ function normalizeEntry(raw, packIds, fallbackDay = dayKey()) {
     packs,
     ph: String(raw.ph ?? ''),
     pos: String(raw.pos ?? ''),
-    cn: String(raw.cn ?? ''),
-    sense: String(raw.sense ?? raw.cn ?? ''),
+    cn: String(raw.cn || raw.sense || ''),
+    sense: String(raw.sense || raw.cn || ''),
     rank: Number.isFinite(Number(raw.rank)) ? Number(raw.rank) : 999999,
     addedAt: Number.isFinite(Number(raw.addedAt)) && Number(raw.addedAt) > 0 ? Number(raw.addedAt) : Date.now(),
     updatedAt: Number.isFinite(Number(raw.updatedAt)) && Number(raw.updatedAt) > 0 ? Number(raw.updatedAt) : Date.now(),
@@ -715,8 +716,9 @@ class WordbookService {
     this.parkStaleAuto(false)
     const today = this.today()
     const words = Object.values(this.state.words)
-    const due = words.filter((word) => word.srs?.due && word.srs.due <= today && word.autoState !== 'parked')
-    const newAuto = words.filter((word) => word.auto
+    const teachable = words.filter((word) => word.definitionStatus !== 'blocked')
+    const due = teachable.filter((word) => word.srs?.due && word.srs.due <= today && word.autoState !== 'parked')
+    const newAuto = teachable.filter((word) => word.auto
       && dayKey(new Date(word.addedAt)) === today
       && (word.stats?.graded ?? 0) === 0
       && word.autoState !== 'parked')
@@ -731,8 +733,8 @@ class WordbookService {
       actedToday: (day.graded ?? 0) > 0,
       candidates: this.inbox.items.length,
       wordCount: words.length,
-      masteredCount: words.filter((word) => isMastered(word.srs)).length,
-      stubbornCount: words.filter((word) => isStubborn(word.srs)).length,
+      masteredCount: teachable.filter((word) => isMastered(word.srs)).length,
+      stubbornCount: teachable.filter((word) => isStubborn(word.srs)).length,
       streakDays,
       todayGraded: day.graded ?? 0,
       enabled: this.state.settings.enabled === true,
@@ -792,10 +794,10 @@ class WordbookService {
       packs,
       ph: String(payload?.ph ?? known?.ph ?? ''),
       pos: String(payload?.pos ?? known?.pos ?? ''),
-      cn: String(payload?.cn ?? known?.cn ?? ''),
-      sense: String(payload?.sense ?? payload?.cn ?? known?.primarySense ?? known?.cn ?? ''),
+      cn: String(payload?.cn || known?.cn || known?.sense || ''),
+      sense: String(payload?.sense || payload?.cn || known?.primarySense || known?.cn || known?.sense || ''),
       primarySense: String(known?.primarySense ?? payload?.primarySense ?? ''),
-      definitionStatus: known?.definitionStatus ?? (isUsableDefinition(payload?.cn ?? known?.cn) ? 'verified' : 'blocked'),
+      definitionStatus: known?.definitionStatus ?? (isUsableDefinition(payload?.cn || known?.cn) ? 'verified' : 'blocked'),
       rank: Number(payload?.rank ?? known?.rank) || 999999,
       addedAt: Date.now(),
       updatedAt: Date.now(),
@@ -1015,7 +1017,7 @@ class WordbookService {
       if (this.state.words[token.word]?.excludedFromChat) continue
       if (isCapitalizedNonSentence(cleaned, token)) continue
       const entry = map.get(token.word)
-      if (!entry) continue
+      if (!entry || entry.definitionStatus === 'blocked') continue
       scored.push({ ...token, entry, score: scoreToken(token, cleaned, entry) })
     }
     const lookup = scored.filter((token) => LOOKUP_RE.test(cleaned.slice(Math.max(0, token.index - 30), token.index + token.raw.length + 30)))
@@ -1235,6 +1237,7 @@ class WordbookService {
       throw new Error('backup has no valid words')
     }
     this.state = restored
+    this.reconcileDefinitions()
     this.state.revision = Math.max(restored.revision, 1)
     this.state.updatedAt = Date.now()
     return {
@@ -1551,7 +1554,7 @@ export function apply(ctx) {
     const service = createService({
       dataDir: resolveDataDir(),
       logger: ctx?.logger ?? console,
-      llm: typeof ctx?.get === 'function' ? ctx.get('llm') : ctx?.llm,
+      llm: ctx?.llm ?? (typeof ctx?.get === 'function' ? ctx.get('llm') : null),
     })
     if (typeof ctx?.effect === 'function') {
       ctx.effect(() => () => service.dispose(), 'dsh-word-veil: flush')
