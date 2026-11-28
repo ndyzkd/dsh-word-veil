@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0 (2026-11-28)
+
+- Vocabulary profile: quick 12-question and accurate 30-question tests, plus manual number/level input; default known threshold 1000.
+- Context-aware veil: candidate index, short source senses, reviewed collocation table (`看电影→watch`, `看书→read`, `看医生→see`, `看起来→look`), ambiguity skip instead of guessing.
+- Default `gloss` display keeps the Chinese sentence and adds a small English annotation; `replace` and `hover` remain selectable; per-block density cap.
+- Manual unfamiliarity: each click on a veiled word adds it to the wordbook and raises `manualUnknown` (cap 5); heat colour deepens to amber/orange/red, and `-1`/reset are available in the wordbook.
+- Known-word whitelist: “I know this” sets the existing `excludedFromChat` flag and hides the word from the veil; re-enable from the wordbook.
+- Definition quality gate: direct-source/override-only Chinese definitions, `reviewed`/`verified`/`blocked` status, blocked words excluded from veil, vocabulary tests and review; source overrides for core high-risk words.
+- Optional context refinement via DSH `ctx.llm`: off by default, candidate-whitelist validation, short sentence only, timeout and local fallback.
+- New Host commands `markUnfamiliar` / `setKnown`; persisted `manualUnknown` and `veil` settings; route tests and client tests.
+- 63 tests; updated privacy/security/readme/docs for opt-in model use.
+
 ## 1.0.0 (2026-11-19)
 
 - Plugin scaffold, MIT license, zh/en metadata, icon, local bundle patch.

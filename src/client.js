@@ -53,6 +53,45 @@ const DICTS = {
     tipErrors: '错',
     tipAdd: '点击加入单词本',
     tipAdded: '已在词本 · 点击再记一次',
+    markUnknown: '不熟 +1',
+    markKnown: '我学会了',
+    tipManualUnknown: '手动不熟',
+    vocabTitle: '你的词汇量',
+    vocabHint: '先估一个范围，词纱只注释你还不熟的词；随时可以重测。',
+    vocabQuick: '简单测（12 题）',
+    vocabAccurate: '准确测（30 题）',
+    vocabManual: '直接填写',
+    vocabCurrent: '当前估算',
+    vocabDefault: '默认估值',
+    vocabConfidence: '置信度',
+    vocabLow: '低',
+    vocabMedium: '中',
+    vocabHigh: '高',
+    vocabUse: '使用这个结果',
+    vocabRetest: '重测',
+    vocabProgress: '第 {n} / {total} 题',
+    vocabNoData: '词包还没加载，暂时不能测试。',
+    vocabKnownRank: '过滤阈值',
+    vocabManualPlaceholder: '例如 3500',
+    vocabApplyManual: '保存手填词汇量',
+    vocabSkipHint: '不测也可以先用默认 1000 词。',
+    veilDisplay: '词纱显示方式',
+    veilGloss: '注释（推荐）',
+    veilReplace: '替换',
+    veilHover: '悬停',
+    veilMaxBlock: '每段最多注释',
+    veilSave: '保存词纱设置',
+    veilAdvanced: '语境精修（可选，默认关闭）',
+    veilRefineHint: '开启后，只有本地拿不准的句子会发送给 DSH 已配置模型；产生 token 消耗。',
+    veilProvider: 'Provider',
+    veilModel: 'Model',
+    veilKnownCount: '已学会单词',
+    manualUnknown: '手动不熟',
+    knownBadge: '已学会',
+    unknownMinus: '不熟 -1',
+    unknownReset: '重置不熟等级',
+    showAgain: '重新显示',
+    definitionBlocked: '释义待复核，暂不进入词纱和测试',
     stateNew: '未收录',
     stateStubborn: '顽固词',
     stateMastered: '已掌握',
@@ -259,6 +298,45 @@ const DICTS = {
     tipErrors: 'wrong',
     tipAdd: 'Click to add to wordbook',
     tipAdded: 'In wordbook · click again',
+    markUnknown: 'Not familiar +1',
+    markKnown: 'I know this',
+    tipManualUnknown: 'Manual level',
+    vocabTitle: 'Your vocabulary',
+    vocabHint: 'Estimate a band first; the veil only annotates words you do not know yet. Retest anytime.',
+    vocabQuick: 'Quick test (12)',
+    vocabAccurate: 'Accurate test (30)',
+    vocabManual: 'Enter manually',
+    vocabCurrent: 'Current estimate',
+    vocabDefault: 'Default estimate',
+    vocabConfidence: 'Confidence',
+    vocabLow: 'low',
+    vocabMedium: 'medium',
+    vocabHigh: 'high',
+    vocabUse: 'Use this result',
+    vocabRetest: 'Retest',
+    vocabProgress: 'Question {n} / {total}',
+    vocabNoData: 'Packs are not loaded; testing is unavailable.',
+    vocabKnownRank: 'Filter threshold',
+    vocabManualPlaceholder: 'e.g. 3500',
+    vocabApplyManual: 'Save manual vocabulary',
+    vocabSkipHint: 'You can start with the default 1000 words.',
+    veilDisplay: 'Veil display',
+    veilGloss: 'Gloss (recommended)',
+    veilReplace: 'Replace',
+    veilHover: 'Hover',
+    veilMaxBlock: 'Max per paragraph',
+    veilSave: 'Save veil settings',
+    veilAdvanced: 'Context refinement (optional, off)',
+    veilRefineHint: 'When on, only locally uncertain sentences go to the configured DSH model; token usage applies.',
+    veilProvider: 'Provider',
+    veilModel: 'Model',
+    veilKnownCount: 'Known words',
+    manualUnknown: 'Manual unfamiliarity',
+    knownBadge: 'Known',
+    unknownMinus: 'Unfamiliar -1',
+    unknownReset: 'Reset unfamiliarity',
+    showAgain: 'Show again',
+    definitionBlocked: 'Definition needs review; excluded from veil and tests',
     stateNew: 'Not collected',
     stateStubborn: 'Stubborn',
     stateMastered: 'Mastered',
@@ -881,6 +959,18 @@ const STYLES = `
 .cwb-tipPos{flex:none;padding:1px 5px;border-radius:999px;background:var(--dsw-alias-tooltip-key-bg,rgba(255,255,255,.18));color:var(--dsw-alias-tooltip-label,#fff);font-size:10px;line-height:16px}
 .cwb-tipPhonetic{color:color-mix(in srgb,var(--dsw-alias-tooltip-label,#f9fafb) 72%,transparent);font-size:11px;font-family:var(--dsw-font-mono,Consolas,monospace)}
 .cwb-tipWord{color:color-mix(in srgb,var(--dsw-alias-tooltip-label,#f9fafb) 88%,transparent);font-size:12px}
+.cwb-gloss{margin-left:2px;color:color-mix(in srgb,currentColor 62%,transparent);font-size:.78em;font-weight:500;letter-spacing:.01em}
+.cwb-tipActions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px}
+.cwb-tipButton{border:1px solid color-mix(in srgb,var(--dsw-alias-tooltip-label,#fff) 28%,transparent);border-radius:6px;background:color-mix(in srgb,var(--dsw-alias-tooltip-label,#fff) 12%,transparent);color:inherit;cursor:pointer;font:inherit;font-size:11px;line-height:1.4;padding:2px 7px}
+.cwb-tipButton:hover{background:color-mix(in srgb,var(--dsw-alias-tooltip-label,#fff) 22%,transparent)}
+.cwb-tipHint{color:color-mix(in srgb,var(--dsw-alias-tooltip-label,#f9fafb) 64%,transparent);font-size:10px}
+.cwb-wordTip{pointer-events:auto}
+.cwb-vocabCurrent{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap;margin:6px 0}
+.cwb-vocabTest{margin-top:10px;padding-top:10px;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.cwb-vocabPrompt{font-size:22px;font-weight:650;letter-spacing:.01em;margin:10px 0 2px}
+.cwb-vocabOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.cwb-vocabOptions .cwb-option{justify-content:flex-start;text-align:left}
+.cwb-result{margin-top:8px}
 .cwb-tipAction{margin-top:2px;padding-top:5px;border-top:.5px solid color-mix(in srgb,var(--dsw-alias-tooltip-label,#f9fafb) 20%,transparent);color:var(--dsw-alias-tooltip-label,#f9fafb);font-size:11px;opacity:.9}
 @media (max-width:760px){.cwb-headerMeta{max-width:180px;font-size:10px}.cwb-heatLegend{gap:7px}}
 @media (max-width:560px){.cwb-headerMeta{max-width:120px}}
@@ -950,7 +1040,111 @@ function Switch({ checked, disabled, onChange, label, title, ariaLabel }) {
     label ? h('span', { className: 'cwb-switchLabel' }, label) : null)
 }
 
-function Onboarding({ t, snapshot }) {  const packs = snapshot.packs
+function VocabularyCard({ t, snapshot, profile, onChange, packIds }) {
+  const [mode, setMode] = useState('')
+  const [items, setItems] = useState(null)
+  const [index, setIndex] = useState(0)
+  const [answers, setAnswers] = useState([])
+  const [result, setResult] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [manual, setManual] = useState(String(profile?.knownWords ?? 1000))
+
+  const start = async (nextMode) => {
+    setBusy(true)
+    setError('')
+    setResult(null)
+    setMode(nextMode)
+    try {
+      const ids = packIds?.length ? packIds : (snapshot?.state?.settings?.packs?.enabled ?? [])
+      await Promise.all(ids.map((id) => app.loadPack(id)))
+      const built = buildVocabularyTest(app.getSnapshot().packData, ids, nextMode)
+      if (built.items.length === 0) throw new Error(t('vocabNoData'))
+      setItems(built.items)
+      setIndex(0)
+      setAnswers([])
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+      setItems(null)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const choose = (option) => {
+    const next = [...answers, option.correct === true]
+    if (index + 1 >= (items?.length ?? 0)) {
+      const scored = scoreVocabularyTest(items, next)
+      setResult({
+        ...scored,
+        source: mode === 'accurate' ? 'test-accurate' : 'test-simple',
+        testedAt: dayKey(),
+        testMode: mode,
+      })
+      setAnswers(next)
+      return
+    }
+    setAnswers(next)
+    setIndex(index + 1)
+  }
+
+  const apply = () => {
+    if (!result) return
+    onChange?.({
+      knownWords: result.knownWords,
+      knownRank: result.knownRank,
+      source: result.source,
+      confidence: result.confidence,
+      testedAt: result.testedAt,
+    })
+    setResult(null)
+    setItems(null)
+    setMode('')
+  }
+
+  const saveManual = () => {
+    const value = Math.max(0, Math.min(20000, Number(manual) || 0))
+    onChange?.({ knownWords: value, knownRank: value, source: 'manual', confidence: 1, testedAt: dayKey() })
+  }
+
+  const current = result ?? profile ?? {}
+  const confidence = Number(current.confidence ?? 0)
+  const confidenceLabel = confidence >= 0.8 ? t('vocabHigh') : confidence >= 0.5 ? t('vocabMedium') : t('vocabLow')
+  const item = items?.[index]
+  return h('section', { className: 'cwb-card' },
+    h('h3', null, t('vocabTitle')),
+    h('p', { className: 'cwb-hint' }, t('vocabHint')),
+    h('div', { className: 'cwb-vocabCurrent' },
+      h('strong', null, `${t('vocabCurrent')}: ${current.knownWords ?? 1000}`),
+      h('span', { className: 'cwb-hint' }, ` · ${current.source === 'default' ? t('vocabDefault') : current.source} · ${t('vocabConfidence')} ${confidenceLabel}`)),
+    !mode && !result ? h('div', { className: 'cwb-actions' },
+      h('button', { className: 'cwb-btn cwb-btnPrimary', type: 'button', disabled: busy, onClick: () => { void start('simple') } }, t('vocabQuick')),
+      h('button', { className: 'cwb-btn', type: 'button', disabled: busy, onClick: () => { void start('accurate') } }, t('vocabAccurate'))) : null,
+    !mode && !result ? h('div', { className: 'cwb-actions' },
+      h('input', { className: 'cwb-input', type: 'number', min: 0, max: 20000, value: manual, placeholder: t('vocabManualPlaceholder'), onChange: (event) => setManual(event.target.value) }),
+      h('button', { className: 'cwb-btn', type: 'button', disabled: busy, onClick: saveManual }, t('vocabApplyManual'))) : null,
+    busy ? h('div', { className: 'cwb-hint' }, 'Loading…') : null,
+    error ? h('div', { className: 'cwb-error' }, error) : null,
+    result ? h('div', { className: 'cwb-result' },
+      h('div', { className: 'cwb-hint' }, `${t('vocabCurrent')}: ${result.knownWords} · ${t('vocabKnownRank')}: ${result.knownRank} · ${t('vocabConfidence')} ${confidenceLabel}`),
+      h('div', { className: 'cwb-actions' },
+        h('button', { className: 'cwb-btn cwb-btnPrimary', type: 'button', onClick: apply }, t('vocabUse')),
+        h('button', { className: 'cwb-btn', type: 'button', onClick: () => { setResult(null); setItems(null); setMode('') } }, t('vocabRetest')))) : null,
+    !result && item ? h('div', { className: 'cwb-vocabTest' },
+      h('div', { className: 'cwb-hint' }, t('vocabProgress').replace('{n}', String(index + 1)).replace('{total}', String(items.length))),
+      h('div', { className: 'cwb-vocabPrompt' }, item.question.prompt),
+      h('div', { className: 'cwb-hint' }, item.question.sub || ''),
+      h('div', { className: 'cwb-vocabOptions' }, (item.question.options ?? []).map((option) => h('button', {
+        key: option.label,
+        className: 'cwb-btn cwb-option',
+        type: 'button',
+        onClick: () => choose(option),
+      }, option.label)))) : null,
+    mode && !item && !result && !busy ? h('div', { className: 'cwb-hint' }, t('vocabNoData')) : null)
+}
+
+function Onboarding({ t, snapshot }) {
+  const packs = snapshot.packs
   const defaultPack = packs.find((pack) => pack.id === 'primary')
     ?? packs.find((pack) => pack.id === 'cet4')
     ?? packs[0]
@@ -965,6 +1159,9 @@ function Onboarding({ t, snapshot }) {  const packs = snapshot.packs
   const [enabled, setEnabled] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [vocab, setVocab] = useState(() => snapshot.state?.settings?.veil?.vocab ?? {
+    knownWords: 1000, knownRank: 1000, source: 'default', confidence: 0, testedAt: '',
+  })
 
   useEffect(() => {
     if (packs.length === 0) return
@@ -1000,6 +1197,7 @@ function Onboarding({ t, snapshot }) {  const packs = snapshot.packs
         daily: { preset, ...caps },
         autoCapture: { enabled: autoCapture },
         examDates,
+        veil: { vocab },
         enabled: nextEnabled === true,
       })
       return true
@@ -1087,6 +1285,8 @@ function Onboarding({ t, snapshot }) {  const packs = snapshot.packs
       h('div', { className: 'cwb-segmented' }, presetButtons),
       customFields),
     h('section', { className: 'cwb-card', style: { marginTop: 12 } },
+      h(VocabularyCard, { t, snapshot, profile: vocab, onChange: setVocab, packIds: selected })),
+    h('section', { className: 'cwb-card', style: { marginTop: 12 } },
       h('label', { className: 'cwb-check' },
         h('input', { type: 'checkbox', checked: autoCapture, onChange: (event) => setAutoCapture(event.target.checked) }),
         h('span', null,
@@ -1115,6 +1315,56 @@ function Onboarding({ t, snapshot }) {  const packs = snapshot.packs
           onChange: toggleEnabled,
         }))))
 }
+
+function buildVocabularyTest(packData, enabled, mode = 'simple', rng = Math.random) {
+  const pool = poolFromPackData(packData, enabled)
+  const bands = mode === 'accurate'
+    ? [[1, 500], [501, 1000], [1001, 2000], [2001, 3500], [3501, 5000], [5001, 8000]]
+    : [[1, 1000], [1001, 3000], [3001, 6000]]
+  const perBand = mode === 'accurate' ? 5 : 4
+  const items = []
+  for (const [from, to] of bands) {
+    const available = shuffle(pool.filter((word) => word.rank >= from && word.rank <= to), rng)
+    for (const target of available.slice(0, perBand)) {
+      const question = buildQuestion(target, pool, 'en2cn', rng)
+      if (!question.options?.length) continue
+      items.push({ id: `${from}-${target.w}`, band: [from, to], word: target, question })
+    }
+  }
+  return { mode, items }
+}
+
+function scoreVocabularyTest(items, answers) {
+  const bands = new Map()
+  items.forEach((item, index) => {
+    const key = item.band.join('-')
+    const band = bands.get(key) ?? { band: item.band, asked: 0, correct: 0 }
+    band.asked++
+    if (answers[index] === true) band.correct++
+    bands.set(key, band)
+  })
+  const ordered = [...bands.values()].sort((a, b) => a.band[0] - b.band[0])
+  let knownWords = 0
+  let knownRank = 0
+  let allHigh = true
+  for (const band of ordered) {
+    const rate = band.asked > 0 ? band.correct / band.asked : 0
+    const width = band.band[1] - band.band[0] + 1
+    knownWords += width * rate
+    if (rate < 2 / 3 && allHigh) { knownRank = band.band[0]; allHigh = false }
+  }
+  if (allHigh && ordered.length > 0) knownRank = ordered[ordered.length - 1].band[1]
+  const asked = items.length
+  const correct = ordered.reduce((sum, band) => sum + band.correct, 0)
+  return {
+    knownWords: Math.max(0, Math.min(20000, Math.round(knownWords))),
+    knownRank: Math.max(0, Math.min(50000, Math.round(knownRank))),
+    confidence: asked > 0 ? correct / asked : 0,
+    answered: asked,
+    correct,
+  }
+}
+
 
 function daysBetween(a, b) {
   const [ay, am, ad] = a.split('-').map(Number)
@@ -1257,7 +1507,9 @@ function WordbookTab({ t, snapshot }) {
       h('div', { className: 'cwb-split' },
         h('div', { style: { flex: '2 1 280px' } },
           h('div', { className: 'cwb-detailWord' }, word.w, word.ph ? ` [${word.ph}]` : ''),
-          h('div', { className: 'cwb-hint' }, `${word.pos || ''} · ${word.cn}`),
+          h('div', { className: 'cwb-hint' }, `${word.pos || ''} · ${primaryMeaningOf(word)}`),
+          word.definitionStatus === 'blocked' ? h('div', { className: 'cwb-error' }, t('definitionBlocked')) : null,
+          word.manualUnknown > 0 ? h('div', { className: 'cwb-hint' }, `${t('manualUnknown')} Lv.${word.manualUnknown}`) : null,
           word.contextZh ? h('div', { className: 'cwb-context' }, word.contextZh) : null,
           h('div', { className: 'cwb-hint' }, `due ${word.srs?.due ?? '-'} · good ${word.srs?.good ?? 0} · hard ${word.srs?.hard ?? 0} · again ${word.srs?.again ?? 0}`),
           packNames.length > 0 ? h('div', { style: { display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 6 } }, packNames.map((name) => h('span', { key: name, className: 'cwb-tag' }, name))) : null),
@@ -1271,7 +1523,10 @@ function WordbookTab({ t, snapshot }) {
         h('button', { className: 'cwb-btn', type: 'button', disabled: Boolean(busy), onClick: () => run('gradeWord', { w: word.w, result: 'good', retrieval: false, mode: 'en2cn' }, `good-${word.w}`) }, t('reviewCorrect')),
         h('button', { className: 'cwb-btn', type: 'button', disabled: Boolean(busy), onClick: () => run('gradeWord', { w: word.w, result: 'hard', retrieval: false, mode: 'en2cn' }, `hard-${word.w}`) }, t('fuzzy')),
         h('button', { className: 'cwb-btn', type: 'button', disabled: Boolean(busy), onClick: () => run('gradeWord', { w: word.w, result: 'again', retrieval: false, mode: 'en2cn' }, `again-${word.w}`) }, t('reviewWrong')),
-        h('button', { className: 'cwb-btn', type: 'button', disabled: Boolean(busy), onClick: () => run('updateWord', { w: word.w, excludedFromChat: !word.excludedFromChat }, `exclude-${word.w}`) }, word.excludedFromChat ? t('restoreReplace') : t('exclude')),
+        h('button', { className: 'cwb-btn', type: 'button', disabled: Boolean(busy), onClick: () => run('markUnfamiliar', { w: word.w }, `unknown-${word.w}`) }, t('markUnknown')),
+        h('button', { className: 'cwb-btn', type: 'button', disabled: Boolean(busy), onClick: () => run('updateWord', { w: word.w, manualUnknown: Math.max(0, (word.manualUnknown ?? 0) - 1) }, `unknown-minus-${word.w}`) }, t('unknownMinus')),
+        h('button', { className: 'cwb-btn', type: 'button', disabled: Boolean(busy), onClick: () => run('updateWord', { w: word.w, manualUnknown: 0 }, `unknown-reset-${word.w}`) }, t('unknownReset')),
+        h('button', { className: 'cwb-btn', type: 'button', disabled: Boolean(busy), onClick: () => run('setKnown', { w: word.w, known: !word.excludedFromChat }, `exclude-${word.w}`) }, word.excludedFromChat ? t('showAgain') : t('markKnown')),
         h('button', { className: 'cwb-btn cwb-btnDanger', type: 'button', disabled: Boolean(busy), onClick: () => { if (typeof confirm === 'function' && !confirm(t('deleteConfirm'))) return; void run('deleteWord', { w: word.w }, `delete-${word.w}`) } }, t('delete'))))
       : null
     return h('div', { key: word.w },
@@ -1280,8 +1535,10 @@ function WordbookTab({ t, snapshot }) {
         h('span', { className: 'cwb-word', style: { color: heat.color } }, word.w),
         h('span', { className: 'cwb-phonetic' }, word.ph ? `[${word.ph}]` : ''),
         h('span', { className: 'cwb-tag' }, word.pos || ''),
-        h('span', { className: 'cwb-meaning' }, word.sense || word.cn),
+        h('span', { className: 'cwb-meaning' }, word.sense || primaryMeaningOf(word)),
         word.auto ? h('span', { className: 'cwb-tag' }, word.autoState === 'parked' ? t('parkedFilter') : t('autoFilter')) : null,
+        word.excludedFromChat ? h('span', { className: 'cwb-tag' }, t('knownBadge')) : null,
+        word.manualUnknown > 0 ? h('span', { className: 'cwb-tag' }, `${t('manualUnknown')} ${word.manualUnknown}`) : null,
         isMasteredClient(word) ? h('span', { className: 'cwb-tag' }, t('mastered')) : null),
       detail)
   }
@@ -1575,6 +1832,14 @@ function SettingsTab({ t, snapshot }) {
   const [autoDaily, setAutoDaily] = useState(settings.autoCapture?.dailyCap ?? 5)
   const [excludeText, setExcludeText] = useState((settings.autoCapture?.excludeCwdPatterns ?? []).join('\n'))
   const [maxInterval, setMaxInterval] = useState(settings.srs?.maxIntervalDays ?? 60)
+  const [vocab, setVocab] = useState(settings.veil?.vocab ?? {
+    knownWords: 1000, knownRank: 1000, source: 'default', confidence: 0, testedAt: '',
+  })
+  const [display, setDisplay] = useState(settings.veil?.display ?? 'gloss')
+  const [maxPerBlock, setMaxPerBlock] = useState(settings.veil?.maxPerBlock ?? 2)
+  const [refineEnabled, setRefineEnabled] = useState(settings.veil?.refine?.enabled === true)
+  const [refineProvider, setRefineProvider] = useState(settings.veil?.refine?.provider ?? '')
+  const [refineModel, setRefineModel] = useState(settings.veil?.refine?.model ?? '')
   const [examName, setExamName] = useState('')
   const [examDate, setExamDate] = useState('')
   const [noteDraft, setNoteDraft] = useState('')
@@ -1626,6 +1891,19 @@ function SettingsTab({ t, snapshot }) {
   }
 
   const saveSrs = () => run('updateSettings', { srs: { maxIntervalDays: maxInterval } }, 'srs')
+
+  const saveVocab = async (next) => {
+    setVocab(next)
+    return run('updateSettings', { veil: { vocab: next } }, 'vocab')
+  }
+
+  const saveVeil = () => run('updateSettings', {
+    veil: {
+      display,
+      maxPerBlock,
+      refine: { enabled: refineEnabled, provider: refineProvider, model: refineModel },
+    },
+  }, 'veil')
 
   const addExam = async () => {
     if (!examName.trim() || !examDate) return
@@ -1699,6 +1977,30 @@ function SettingsTab({ t, snapshot }) {
         h('div', { className: 'cwb-field' }, h('span', { className: 'cwb-label' }, t('srsHint')))),
       h('div', { className: 'cwb-actions' }, h('button', { className: 'cwb-btn', type: 'button', disabled: Boolean(busy), onClick: saveSrs }, t('saveSrs')))),
     h('section', { className: 'cwb-card' },
+      h('h3', null, t('veilDisplay')),
+      h('div', { className: 'cwb-segmented' }, ['gloss', 'replace', 'hover'].map((key) => h('button', {
+        key,
+        type: 'button',
+        className: 'cwb-btn',
+        'data-active': display === key ? 'true' : 'false',
+        onClick: () => setDisplay(key),
+      }, t(key === 'gloss' ? 'veilGloss' : key === 'replace' ? 'veilReplace' : 'veilHover')))),
+      h('div', { className: 'cwb-split', style: { marginTop: 10 } },
+        h('label', { className: 'cwb-field' }, h('span', { className: 'cwb-label' }, t('veilMaxBlock')),
+          h('input', { className: 'cwb-input', type: 'number', min: 0, max: 5, value: maxPerBlock, onChange: (event) => setMaxPerBlock(Number(event.target.value) || 0) })),
+        h('div', { className: 'cwb-field' }, h('span', { className: 'cwb-label' }, t('veilAdvanced')),
+          h('label', { className: 'cwb-check' },
+            h('input', { type: 'checkbox', checked: refineEnabled, onChange: (event) => setRefineEnabled(event.target.checked) }),
+            h('span', { className: 'cwb-hint' }, t('veilRefineHint')))),
+      ),
+      refineEnabled ? h('div', { className: 'cwb-split', style: { marginTop: 8 } },
+        h('label', { className: 'cwb-field' }, h('span', { className: 'cwb-label' }, t('veilProvider')),
+          h('input', { className: 'cwb-input', value: refineProvider, onChange: (event) => setRefineProvider(event.target.value) })),
+        h('label', { className: 'cwb-field' }, h('span', { className: 'cwb-label' }, t('veilModel')),
+          h('input', { className: 'cwb-input', value: refineModel, onChange: (event) => setRefineModel(event.target.value) }))) : null,
+      h('div', { className: 'cwb-actions' }, h('button', { className: 'cwb-btn cwb-btnPrimary', type: 'button', disabled: Boolean(busy), onClick: saveVeil }, t('veilSave'))),
+      h(VocabularyCard, { t, snapshot, profile: vocab, onChange: (next) => { void saveVocab(next) }, packIds: enabled })),
+    h('section', { className: 'cwb-card' },
       h('h3', null, t('settingsAuto')),
       h('div', { className: 'cwb-row' },
         h('div', null, h('div', null, autoEnabled ? t('autoCaptureOn') : t('autoCaptureOff')), h('div', { className: 'cwb-hint' }, t('autoCaptureHint'))),
@@ -1755,10 +2057,35 @@ function SettingsTab({ t, snapshot }) {
       h('p', { className: 'cwb-hint' }, t('aboutText'))))
 }
 
+function splitDefinitionSenses(word) {
+  const raw = String(word?.cn || word?.sense || '')
+  return raw.split(/[；;]/)
+    .map((part) => part.replace(/^\s*(?:n|vt|vi|v|adj|a|adv|ad|prep|pron|conj|num|art|int|aux|abbr)\.\s*/i, '').trim())
+    .filter((part) => /[\u4e00-\u9fff]/.test(part))
+}
+
+function senseForTerm(word, term) {
+  const senses = splitDefinitionSenses(word)
+  return senses.find((sense) => sense.includes(term)) ?? primaryMeaningOf(word)
+}
+
+function primaryMeaningOf(word) {
+  if (word?.primarySense) return word.primarySense
+  const senses = splitDefinitionSenses(word)
+  if (senses[0]) return senses[0]
+  return String(word?.sense || word?.cn || word?.w || '')
+    .replace(/^\s*(?:n|vt|vi|v|adj|a|adv|ad|prep|pron|conj|num|art|int|aux|abbr)\.\s*/i, '')
+    .trim()
+}
+
+function definitionUsable(word) {
+  if (word?.definitionStatus === 'blocked') return false
+  const text = String(word?.cn || word?.sense || '')
+  return /[\u4e00-\u9fff]/.test(text) && !/[<>]/.test(text) && !/https?:\/\//i.test(text)
+}
+
 function meaningOf(word) {
-  const raw = String(word?.sense || word?.cn || '').trim()
-  const first = raw.split(/[；;]/)[0] || raw
-  return first.replace(/^[A-Za-z./]+\s*/, '').trim() || String(word?.w ?? '')
+  return primaryMeaningOf(word)
 }
 
 function firstLetterHint(word) {
@@ -1780,7 +2107,10 @@ function poolFromPackData(packData, enabled) {
   const pool = []
   for (const [id, pack] of Object.entries(packData ?? {})) {
     if (Array.isArray(enabled) && enabled.length > 0 && !enabled.includes(id)) continue
-    for (const word of pack?.words ?? []) pool.push(word)
+    for (const word of pack?.words ?? []) {
+      if (!definitionUsable(word)) continue
+      pool.push(word)
+    }
   }
   const seen = new Set()
   return pool.filter((word) => {
@@ -1867,8 +2197,12 @@ function wordHeat(word) {
   const errorRate = attempts > 0 ? again / attempts : 0
   const recentBad = Number(srs.wrongStreak) || 0
   const lastAgain = srs.lastGrade === 'again'
-  const base = { attempts, errors: again, errorRate }
+  const manualUnknown = Number(word?.manualUnknown) || 0
+  const base = { attempts, errors: again, errorRate, manualUnknown }
   if (!word) return { ...base, level: 'new', ...HEAT_LEVELS.new }
+  if (manualUnknown >= 3) return { ...base, level: 'hot', ...HEAT_LEVELS.hot }
+  if (manualUnknown === 2) return { ...base, level: 'warm', ...HEAT_LEVELS.warm }
+  if (manualUnknown === 1) return { ...base, level: 'watch', ...HEAT_LEVELS.watch }
   if (attempts === 0) return { ...base, level: 'collected', ...HEAT_LEVELS.collected }
   // A word that has genuinely stabilized should not stay red just because of old lapses.
   if (isMasteredClient(word) && recentBad === 0 && !lastAgain) return { ...base, level: 'mastered', ...HEAT_LEVELS.mastered }
@@ -1917,7 +2251,105 @@ function buildChineseIndex(packData, enabled) {
   return index
 }
 
-function transformChineseText(text, index, max = 12) {
+function buildContextIndex(packData, enabled) {
+  const index = new Map()
+  const byWord = new Map()
+  for (const packId of enabled ?? []) {
+    const pack = packData?.[packId]
+    if (!pack?.words) continue
+    for (const word of pack.words) {
+      if (!definitionUsable(word)) continue
+      for (const term of chineseTerms(word.cn ?? word.sense)) {
+        const list = index.get(term) ?? []
+        if (list.length >= 8 || list.some((entry) => entry.w === word.w)) continue
+        const entry = {
+          w: word.w,
+          ph: word.ph ?? '',
+          pos: word.pos ?? '',
+          cn: word.cn ?? '',
+          primarySense: primaryMeaningOf(word),
+          senseZh: senseForTerm(word, term),
+          definitionTerms: chineseTerms(word.cn ?? word.sense),
+          term,
+          packId,
+          rank: word.rank ?? 999999,
+        }
+        list.push(entry)
+        index.set(term, list)
+        if (!byWord.has(word.w)) byWord.set(word.w, entry)
+      }
+    }
+  }
+  for (const [phrase, english] of CONTEXT_PHRASES) {
+    const entry = byWord.get(english)
+    if (!entry || index.has(phrase)) continue
+    index.set(phrase, [{ ...entry, term: phrase, senseZh: senseForTerm(entry, phrase[0]) }])
+  }
+  return index
+}
+
+const CONTEXT_PHRASES = [
+  ['看电影', 'watch'], ['看电视', 'watch'], ['看书', 'read'], ['看医生', 'see'],
+  ['看起来', 'look'], ['看手机', 'look'], ['看比赛', 'watch'], ['看门', 'guard'],
+  ['打电话', 'call'], ['打球', 'play'], ['做饭', 'cook'], ['开车', 'drive'],
+  ['打开', 'open'], ['开会', 'meet'], ['做作业', 'do'], ['放学', 'finish'],
+  ['上学', 'attend'], ['睡觉', 'sleep'], ['起床', 'get'], ['回家', 'return'],
+]
+
+function isKnownByProfile(word, saved, profile) {
+  if (profile?.pendingKnown?.has?.(word?.w)) return true
+  if (saved?.excludedFromChat) return true
+  if ((saved?.manualUnknown ?? 0) > 0) return false
+  if (saved && isMasteredClient(saved)) return true
+  return Number(word?.rank ?? 999999) <= Number(profile?.knownRank ?? 0)
+}
+
+function contextTerms(text) {
+  const terms = new Set(chineseTerms(text))
+  for (let i = 0; i < text.length - 1; i++) {
+    const part = text.slice(i, i + 2)
+    if (CJK_CHAR_RE.test(part[0]) && CJK_CHAR_RE.test(part[1])) terms.add(part)
+  }
+  return terms
+}
+
+function phraseCandidate(text, position, lookup) {
+  for (const [phrase, english] of CONTEXT_PHRASES) {
+    if (!text.startsWith(phrase, position)) continue
+    const list = lookup(phrase) ?? []
+    const entry = list.find((item) => item.w === english)
+    if (entry) return { phrase, entry }
+  }
+  return null
+}
+
+function resolveContextualCandidate(term, candidates, context, profile = {}) {
+  const visible = (candidates ?? []).filter((entry) => !isKnownByProfile(entry, profile.saved?.[entry.w], profile))
+  if (visible.length === 0) return null
+  if (visible.length === 1) {
+    return { entry: visible[0], score: 1, reason: 'single-candidate' }
+  }
+  const terms = contextTerms(context)
+  const englishWords = new Set(String(context).toLowerCase().match(/[a-z][a-z'-]*/g) ?? [])
+  const scored = visible.map((entry) => {
+    let score = 0
+    for (const defTerm of entry.definitionTerms ?? []) {
+      if (terms.has(defTerm)) score += defTerm.length >= 3 ? 5 : 3
+    }
+    if (englishWords.has(String(entry.w).toLowerCase())) score += 40
+    return { entry, score }
+  }).sort((a, b) => b.score - a.score || a.entry.rank - b.entry.rank)
+  if (scored[0].score < 5) return null
+  if (scored[1] && scored[0].score - scored[1].score < 3) return null
+  return { ...scored[0], reason: 'context' }
+}
+
+function transformChineseText(text, index, max = 12, options = {}) {
+  if (typeof max === 'object') { options = max; max = options.max ?? 12 }
+  const mode = options.mode ?? 'replace'
+  const profile = options.profile ?? {}
+  const context = options.context ?? text
+  const choices = options.choices ?? null
   const segments = []
   let plain = ''
   let replaced = 0
@@ -1925,18 +2357,46 @@ function transformChineseText(text, index, max = 12) {
     if (plain) segments.push({ type: 'text', text: plain })
     plain = ''
   }
+  const lookup = (term) => {
+    const raw = index.get(term)
+    if (!raw) return []
+    const list = Array.isArray(raw) ? raw : [raw]
+    return list.filter((entry) => definitionUsable(entry))
+  }
   for (let i = 0; i < text.length;) {
     if (CJK_CHAR_RE.test(text[i]) && replaced < max) {
       let found = null
-      const limit = Math.min(10, text.length - i)
-      for (let length = limit; length >= 2; length--) {
-        const term = text.slice(i, i + length)
-        const entry = index.get(term)
-        if (entry) { found = { term, entry }; break }
+      const phrase = phraseCandidate(text, i, lookup)
+      const phraseChoice = phrase ? choices?.get?.(phrase.phrase) : null
+      if (phrase && (!phraseChoice || phrase.entry.w === phraseChoice) && !isKnownByProfile(phrase.entry, profile.saved?.[phrase.entry.w], profile)) {
+        found = { term: phrase.phrase, entry: phrase.entry }
+      } else if (phraseChoice) {
+        const candidates = lookup(phrase.phrase) ?? []
+        const chosen = candidates.find((entry) => entry.w === phraseChoice)
+        if (chosen && !isKnownByProfile(chosen, profile.saved?.[chosen.w], profile)) found = { term: phrase.phrase, entry: chosen }
+      } else {
+        const limit = Math.min(10, text.length - i)
+        for (let length = limit; length >= 2; length--) {
+          const term = text.slice(i, i + length)
+          const candidates = lookup(term)
+          if (candidates.length === 0) continue
+          const selected = choices?.get?.(term)
+          const selectedEntry = selected ? candidates.find((entry) => entry.w === selected) : null
+          const resolved = selectedEntry && !isKnownByProfile(selectedEntry, profile.saved?.[selectedEntry.w], profile)
+            ? { entry: selectedEntry }
+            : resolveContextualCandidate(term, candidates, context, profile)
+          if (resolved) { found = { term, entry: resolved.entry }; break }
+        }
       }
       if (found) {
         flush()
-        segments.push({ type: 'word', text: found.entry.w, term: found.term, entry: found.entry })
+        segments.push({
+          type: 'word',
+          text: mode === 'replace' ? found.entry.w : found.term,
+          term: found.term,
+          entry: found.entry,
+          mode,
+        })
         replaced++
         i += found.term.length
         continue
@@ -1963,7 +2423,8 @@ function replacementTip(entry, saved, t = fallbackT) {
   const heat = wordHeat(saved)
   const attempts = heat.attempts
   const stats = attempts > 0 ? ` · ${t('tipPractice')}${attempts} ${t('tipErrors')}${heat.errors}` : ''
-  return `${entry.term} ${entry.pos || t('tipPosFallback')}\n${entry.ph ? `/${entry.ph}/` : ''}\n${entry.w} · ${state.label} · ${t(HEAT_I18N[heat.level])}${stats}\n${saved ? t('tipAdded') : t('tipAdd')}`
+  const manual = heat.manualUnknown > 0 ? ` · ${t('tipManualUnknown')} ${heat.manualUnknown}` : ''
+  return `${entry.senseZh || entry.term} ${entry.pos || t('tipPosFallback')}\n${entry.ph ? `/${entry.ph}/` : ''}\n${entry.w} · ${state.label} · ${t(HEAT_I18N[heat.level])}${stats}${manual}\n${saved ? t('tipAdded') : t('tipAdd')}`
 }
 
 function formatConversationMeta(snapshot, t = fallbackT) {
@@ -2009,10 +2470,17 @@ class ConversationTextVeil {
     this.app = appStore
     this.t = t
     this.index = new Map()
+    this.contextIndex = new Map()
+    this.entryByWord = new Map()
     this.dictionaryKey = ''
+    this.settings = {}
     this.state = null
     this.globalEnabled = false
     this.pendingAdds = new Set()
+    this.pendingUnknown = new Map()
+    this.pendingKnown = new Set()
+    this.modelChoices = new Map()
+    this.refinedRows = new WeakSet()
     this.observer = null
     this.unsubscribe = null
     this.scheduled = false
@@ -2064,6 +2532,7 @@ class ConversationTextVeil {
     const snapshot = this.app.getSnapshot()
     const settings = snapshot.state?.settings ?? {}
     this.state = snapshot.state
+    this.settings = settings
     this.globalEnabled = settings.enabled === true
     const enabled = settings.packs?.enabled ?? []
     const packKey = enabled.map((id) => {
@@ -2073,20 +2542,35 @@ class ConversationTextVeil {
     if (packKey !== this.dictionaryKey) {
       this.dictionaryKey = packKey
       this.index = buildChineseIndex(snapshot.packData, enabled)
+      this.contextIndex = buildContextIndex(snapshot.packData, enabled)
+      this.entryByWord = new Map()
+      for (const list of this.contextIndex.values()) {
+        for (const entry of list) if (!this.entryByWord.has(entry.w)) this.entryByWord.set(entry.w, entry)
+      }
       this.restore(document)
     }
     for (const word of this.pendingAdds) {
       if (this.state?.words?.[word]) this.pendingAdds.delete(word)
+    }
+    for (const word of this.pendingKnown) {
+      if (this.state?.words?.[word]?.excludedFromChat) this.pendingKnown.delete(word)
     }
     this.refreshStates()
     this.schedule()
   }
 
   effectiveSavedWord(word) {
+    if (this.pendingKnown.has(word)) return { w: word, excludedFromChat: true, srs: {} }
     const saved = this.state?.words?.[word]
-    if (saved) return saved
-    if (this.pendingAdds.has(word)) return { w: word, srs: {} }
-    return null
+    const bump = this.pendingUnknown.get(word) ?? 0
+    const base = saved ?? (this.pendingAdds.has(word) ? { w: word, srs: {} } : null)
+    if (!base) return null
+    if (bump <= 0) return base
+    return { ...base, manualUnknown: Math.min(5, (base.manualUnknown ?? 0) + bump) }
+  }
+
+  entryForWord(word) {
+    return this.entryByWord.get(word) ?? null
   }
 
   schedule() {
@@ -2135,7 +2619,43 @@ class ConversationTextVeil {
       if (row.getAttribute('data-chat-group-part') === 'reasoning') continue
       if (row.querySelector('[data-streaming]')) continue
       this.transformRow(row)
+      void this.refineRow(row)
     }
+  }
+
+  async refineRow(row) {
+    const refine = this.settings.veil?.refine
+    if (!refine?.enabled || !refine.provider || !refine.model || this.refinedRows.has(row)) return
+    this.refinedRows.add(row)
+    const text = String(row.textContent ?? '')
+    if (text.length < 2) return
+    const candidates = []
+    for (const [term, list] of this.contextIndex) {
+      if (!text.includes(term) || list.length < 2) continue
+      for (const entry of list.slice(0, 4)) {
+        candidates.push({ term, w: entry.w, senseZh: entry.senseZh })
+        if (candidates.length >= 12) break
+      }
+      if (candidates.length >= 12) break
+    }
+    if (candidates.length === 0) return
+    try {
+      const result = await api('/sense', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          sentence: text.slice(0, 1600),
+          candidates,
+          provider: refine.provider,
+          model: refine.model,
+        }),
+      })
+      for (const [term, word] of Object.entries(result?.choices ?? {})) {
+        if (typeof word === 'string') this.modelChoices.set(term, word)
+      }
+      this.restore(row)
+      this.transformRow(row)
+    } catch { /* local fallback is already rendered */ }
   }
 
   shouldSkip(node, row) {
@@ -2155,11 +2675,23 @@ class ConversationTextVeil {
       if (!node.nodeValue || !CJK_CHAR_RE.test(node.nodeValue) || this.shouldSkip(node, row)) continue
       nodes.push(node)
     }
-    let count = 0
+    const mode = this.settings.veil?.display ?? 'replace'
+    const perBlock = Number(this.settings.veil?.maxPerBlock ?? 2)
+    const profile = {
+      knownRank: Number(this.settings.veil?.vocab?.knownRank ?? 0),
+      saved: this.state?.words ?? {},
+      pendingKnown: this.pendingKnown,
+    }
+    const used = new Map()
     for (const node of nodes) {
-      if (count >= 12) break
-      const segments = transformChineseText(node.nodeValue, this.index, 12 - count)
-      if (!segments.some((segment) => segment.type === 'word')) continue
+      const block = node.parentElement?.closest?.('p,li,blockquote') ?? row
+      const already = used.get(block) ?? 0
+      const budget = Math.max(0, perBlock - already)
+      if (budget <= 0) continue
+      const context = block.textContent || node.nodeValue
+      const segments = transformChineseText(node.nodeValue, this.contextIndex, budget, { mode, profile, context, choices: this.modelChoices })
+      const words = segments.filter((segment) => segment.type === 'word').length
+      if (words === 0) continue
       const fragment = document.createDocumentFragment()
       for (const segment of segments) {
         if (segment.type === 'text') {
@@ -2168,16 +2700,23 @@ class ConversationTextVeil {
         }
         const span = document.createElement('span')
         span.className = 'cwb-enword'
-        span.textContent = segment.text
         span.tabIndex = 0
         span.setAttribute('role', 'button')
         span.dataset.cwbWord = segment.entry.w
         span.dataset.cwbOriginal = segment.term
+        span.dataset.cwbMode = segment.mode
+        span.textContent = segment.mode === 'replace' ? segment.entry.w : segment.term
+        if (segment.mode === 'gloss') {
+          const gloss = document.createElement('span')
+          gloss.className = 'cwb-gloss'
+          gloss.textContent = ` ${segment.entry.w}`
+          span.appendChild(gloss)
+        }
         this.decorateSpan(span, segment.entry)
         fragment.appendChild(span)
-        count++
       }
       node.parentNode?.replaceChild(fragment, node)
+      used.set(block, already + words)
     }
   }
 
@@ -2194,7 +2733,7 @@ class ConversationTextVeil {
   refreshStates() {
     if (typeof document === 'undefined') return
     for (const span of document.querySelectorAll('.cwb-enword')) {
-      const entry = this.index.get(span.dataset.cwbOriginal)
+      const entry = this.entryForWord(span.dataset.cwbWord)
       if (!entry) continue
       this.decorateSpan(span, entry)
     }
@@ -2210,7 +2749,7 @@ class ConversationTextVeil {
 
   showTip(span) {
     if (typeof document === 'undefined' || !span?.isConnected) return
-    const entry = this.index.get(span.dataset.cwbOriginal)
+    const entry = this.entryForWord(span.dataset.cwbWord)
     if (!entry) return
     this.ensureTip()
     const saved = this.effectiveSavedWord(entry.w)
@@ -2219,7 +2758,7 @@ class ConversationTextVeil {
     const head = this.tipLine('cwb-tipHead')
     const cn = document.createElement('strong')
     cn.className = 'cwb-tipCn'
-    cn.textContent = entry.term
+    cn.textContent = entry.senseZh || entry.term
     const pos = document.createElement('span')
     pos.className = 'cwb-tipPos'
     pos.textContent = entry.pos || this.t('tipPosFallback')
@@ -2227,10 +2766,29 @@ class ConversationTextVeil {
     const phonetic = this.tipLine('cwb-tipPhonetic')
     phonetic.textContent = entry.ph ? `/${entry.ph}/` : ''
     const word = this.tipLine('cwb-tipWord')
-    word.textContent = `${entry.w} · ${state.label} · ${this.t(HEAT_I18N[heat.level])}${heat.attempts > 0 ? ` · ${this.t('tipPractice')}${heat.attempts} ${this.t('tipErrors')}${heat.errors}` : ''}`
-    const action = this.tipLine('cwb-tipAction')
-    action.textContent = saved ? this.t('tipAdded') : this.t('tipAdd')
-    this.tip.replaceChildren(head, phonetic, word, action)
+    word.textContent = `${entry.w} · ${state.label} · ${this.t(HEAT_I18N[heat.level])}${heat.attempts > 0 ? ` · ${this.t('tipPractice')}${heat.attempts} ${this.t('tipErrors')}${heat.errors}` : ''}${heat.manualUnknown > 0 ? ` · ${this.t('tipManualUnknown')} ${heat.manualUnknown}` : ''}`
+    const actions = document.createElement('div')
+    actions.className = 'cwb-tipActions'
+    const bump = document.createElement('button')
+    bump.type = 'button'
+    bump.className = 'cwb-tipButton'
+    bump.dataset.cwbAction = 'unknown'
+    bump.dataset.cwbWord = entry.w
+    bump.textContent = this.t('markUnknown')
+    const known = document.createElement('button')
+    known.type = 'button'
+    known.className = 'cwb-tipButton'
+    known.dataset.cwbAction = 'known'
+    known.dataset.cwbWord = entry.w
+    known.textContent = this.t('markKnown')
+    actions.append(bump, known)
+    if (!saved) {
+      const add = document.createElement('span')
+      add.className = 'cwb-tipHint'
+      add.textContent = this.t('tipAdd')
+      actions.append(add)
+    }
+    this.tip.replaceChildren(head, phonetic, word, actions)
     this.tip.dataset.heat = heat.level
     this.tip.hidden = false
     this.tipTarget = span
@@ -2283,11 +2841,20 @@ class ConversationTextVeil {
   }
 
   onClick(event) {
+    const action = event.target?.closest?.('[data-cwb-action]')
+    if (action) {
+      event.preventDefault()
+      event.stopPropagation()
+      const word = action.dataset.cwbWord
+      if (action.dataset.cwbAction === 'known') this.markKnown(word)
+      else this.markUnfamiliar(word)
+      return
+    }
     const span = event.target?.closest?.('.cwb-enword')
     if (!span) return
     event.preventDefault()
     event.stopPropagation()
-    this.addWord(span.dataset.cwbWord)
+    this.markUnfamiliar(span.dataset.cwbWord)
   }
 
   onKeyDown(event) {
@@ -2295,7 +2862,7 @@ class ConversationTextVeil {
     const span = event.target?.closest?.('.cwb-enword')
     if (!span) return
     event.preventDefault()
-    this.addWord(span.dataset.cwbWord)
+    this.markUnfamiliar(span.dataset.cwbWord)
   }
 
   onPointerOver(event) {
@@ -2307,7 +2874,7 @@ class ConversationTextVeil {
   onPointerOut(event) {
     const span = event.target?.closest?.('.cwb-enword')
     if (!span) return
-    if (event.relatedTarget && span.contains(event.relatedTarget)) return
+    if (event.relatedTarget && (span.contains(event.relatedTarget) || this.tip?.contains?.(event.relatedTarget))) return
     this.hideTip()
   }
 
@@ -2329,13 +2896,41 @@ class ConversationTextVeil {
     this.hideTip()
   }
 
-  addWord(word) {
+  markUnfamiliar(word) {
     if (!word) return
     this.pendingAdds.add(word)
+    this.pendingUnknown.set(word, Math.min(5, (this.pendingUnknown.get(word) ?? 0) + 1))
     this.refreshStates()
-    void this.app.send('addWord', { w: word }).catch(() => {
+    void this.app.send('markUnfamiliar', { w: word }).then(() => {
+      this.pendingUnknown.delete(word)
       this.pendingAdds.delete(word)
       this.refreshStates()
+    }).catch(() => {
+      this.pendingUnknown.delete(word)
+      this.pendingAdds.delete(word)
+      this.refreshStates()
+    })
+  }
+
+  restoreWord(word) {
+    for (const span of document.querySelectorAll('.cwb-enword')) {
+      if (span.dataset.cwbWord !== word) continue
+      span.replaceWith(document.createTextNode(span.dataset.cwbOriginal ?? span.textContent ?? ''))
+    }
+  }
+
+  markKnown(word) {
+    if (!word) return
+    this.pendingKnown.add(word)
+    this.hideTip()
+    this.restoreWord(word)
+    this.schedule()
+    void this.app.send('setKnown', { w: word, known: true }).then(() => {
+      this.pendingKnown.delete(word)
+      this.refreshStates()
+    }).catch(() => {
+      this.pendingKnown.delete(word)
+      this.schedule()
     })
   }
 
@@ -2502,6 +3097,9 @@ function apply(ctx) {
     if (globalThis.__CWB_FIXTURE__) globalThis.__CWB_TEST__ = {
       app, badge, DICTS, dayKey, buildQuestion, isProductionCorrect, meaningOf,
       buildChineseIndex, transformChineseText, ConversationTextVeil,
+      buildContextIndex, resolveContextualCandidate, buildVocabularyTest,
+      scoreVocabularyTest, definitionUsable, primaryMeaningOf, senseForTerm,
+      CONTEXT_PHRASES,
       ConversationVeilHeader,
       wordHeat, formatConversationMeta, conversationVeilEnabled, setConversationVeilOverride,
       clearConversationVeilOverride, conversationVeilOverrides,

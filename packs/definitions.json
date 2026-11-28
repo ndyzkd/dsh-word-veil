@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "words": {
+    "look": {
+      "cn": "v. 看，注意；n. 一看，样子，神色",
+      "pos": "v. n.",
+      "primarySense": "看"
+    },
+    "see": {
+      "cn": "v. 看见，看到；理解，明白",
+      "pos": "v.",
+      "primarySense": "看见"
+    },
+    "watch": {
+      "cn": "v. 观看，注视；n. 手表",
+      "pos": "v. n.",
+      "primarySense": "观看"
+    },
+    "read": {
+      "cn": "v. 阅读，读；理解",
+      "pos": "v.",
+      "primarySense": "阅读"
+    },
+    "the": {
+      "cn": "art. 这，那（定冠词）",
+      "pos": "art.",
+      "primarySense": "这，那"
+    },
+    "ability": {
+      "cn": "n. 能力，才干",
+      "pos": "n.",
+      "primarySense": "能力"
+    },
+    "strategy": {
+      "cn": "n. 策略，战略",
+      "pos": "n.",
+      "primarySense": "策略"
+    }
+  }
+}

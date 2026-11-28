@@ -1,0 +1,159 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import vm from 'node:vm'
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
+const CLIENT = readFileSync(join(ROOT, 'lib', 'client.js'), 'utf8')
+
+function fakeReact() {
+  return {
+    createElement: (...args) => ({ args }),
+    Fragment: 'Fragment',
+    useState: (value) => [value, () => {}],
+    useEffect: () => {},
+    useMemo: (fn) => fn(),
+    useCallback: (fn) => fn,
+    useRef: (value) => ({ current: value }),
+    useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot(),
+  }
+}
+
+function loadClient() {
+  let spec = null
+  const sandbox = {
+    window: { __ModuleLoader__: { load(value) { spec = value } } },
+    console,
+    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    __CWB_FIXTURE__: true,
+    setTimeout,
+    clearTimeout,
+    setInterval,
+    clearInterval,
+  }
+  vm.runInNewContext(CLIENT, sandbox, { filename: 'lib/client.js' })
+  const exports = spec.factory((name) => {
+    if (name === 'react') return fakeReact()
+    throw new Error(`unexpected require: ${name}`)
+  })
+  return { exports, sandbox }
+}
+
+const packData = {
+  cet4: {
+    version: 1,
+    words: [
+      { w: 'look', pos: 'v.', cn: 'v. 看，注意', rank: 85 },
+      { w: 'see', pos: 'v.', cn: 'v. 看见，看到', rank: 67 },
+      { w: 'watch', pos: 'v.', cn: 'v. 观看，注视', rank: 323 },
+      { w: 'read', pos: 'v.', cn: 'v. 阅读，读', rank: 337 },
+      { w: 'ability', pos: 'n.', cn: 'n. 能力，才干', rank: 783 },
+      { w: 'strategy', pos: 'n.', cn: 'n. 策略，战略', rank: 844 },
+      { w: 'blocked', pos: 'n.', cn: '', rank: 900, definitionStatus: 'blocked' },
+      { w: 'apple', pos: 'n.', cn: 'n. 苹果', rank: 2695 },
+      { w: 'compromise', pos: 'n.', cn: 'n. 妥协，折中', rank: 3751 },
+    ],
+  },
+}
+
+function ctxForClient() {
+  const { exports, sandbox } = loadClient()
+  const ctx = {
+    effect() { return () => {} },
+    locale: { register: () => () => {}, bind: () => (key) => key },
+    slots: { inject: () => {}, register: () => {}, panel: () => {} },
+    get: () => null,
+  }
+  exports.apply(ctx)
+  return sandbox
+}
+
+test('context index maps phrases to the right English candidate', () => {
+  const sandbox = ctxForClient()
+  const index = sandbox.__CWB_TEST__.buildContextIndex(packData, ['cet4'])
+  const cases = [
+    ['我看电影', 'watch'],
+    ['我看书', 'read'],
+    ['我看医生', 'see'],
+    ['看起来不错', 'look'],
+  ]
+  for (const [text, expected] of cases) {
+    const segments = sandbox.__CWB_TEST__.transformChineseText(text, index, 2, {
+      mode: 'gloss',
+      context: text,
+      profile: { knownRank: 0, saved: {} },
+    })
+    const words = segments.filter((segment) => segment.type === 'word')
+    assert.equal(words.length, 1, text)
+    assert.equal(words[0].entry.w, expected, text)
+    assert.equal(words[0].text, words[0].term, 'gloss keeps Chinese surface text')
+  }
+})
+
+test('known profile hides common words and ambiguous mappings are skipped', () => {
+  const sandbox = ctxForClient()
+  const index = sandbox.__CWB_TEST__.buildContextIndex(packData, ['cet4'])
+  const known = sandbox.__CWB_TEST__.transformChineseText('我看电影，能力是基础。', index, 4, {
+    mode: 'replace',
+    context: '我看电影，能力是基础。',
+    profile: { knownRank: 1000, saved: {} },
+  })
+  assert.equal(known.filter((segment) => segment.type === 'word').length, 0)
+  const ambiguous = sandbox.__CWB_TEST__.transformChineseText('看这个方案。', index, 4, {
+    mode: 'replace',
+    context: '看这个方案。',
+    profile: { knownRank: 0, saved: {} },
+  })
+  assert.equal(ambiguous.filter((segment) => segment.type === 'word').length, 0)
+})
+
+test('blocked definitions never reach the veil or vocabulary test', () => {
+  const sandbox = ctxForClient()
+  const index = sandbox.__CWB_TEST__.buildContextIndex(packData, ['cet4'])
+  assert.equal([...index.values()].flat().some((entry) => entry.w === 'blocked'), false)
+  const test = sandbox.__CWB_TEST__.buildVocabularyTest(packData, ['cet4'], 'simple', () => 0.5)
+  assert.equal(test.items.some((item) => item.word.w === 'blocked'), false)
+})
+
+test('vocabulary test scoring treats correct options as correct and covers bands', () => {
+  const sandbox = ctxForClient()
+  const built = sandbox.__CWB_TEST__.buildVocabularyTest(packData, ['cet4'], 'simple', () => 0.5)
+  assert.ok(built.items.length > 0)
+  const allCorrect = built.items.map(() => true)
+  const allWrong = built.items.map(() => false)
+  const perfect = sandbox.__CWB_TEST__.scoreVocabularyTest(built.items, allCorrect)
+  const zero = sandbox.__CWB_TEST__.scoreVocabularyTest(built.items, allWrong)
+  assert.ok(perfect.knownWords > 0)
+  assert.equal(zero.knownWords, 0)
+  assert.equal(perfect.confidence, 1)
+  assert.equal(zero.confidence, 0)
+})
+
+test('manual unfamiliarity wins over the known threshold', () => {
+  const sandbox = ctxForClient()
+  const index = sandbox.__CWB_TEST__.buildContextIndex(packData, ['cet4'])
+  const segments = sandbox.__CWB_TEST__.transformChineseText('我看电影。', index, 2, {
+    mode: 'gloss',
+    context: '我看电影。',
+    profile: { knownRank: 1000, saved: { watch: { manualUnknown: 1, srs: {} } } },
+  })
+  assert.equal(segments.filter((segment) => segment.type === 'word').length, 1)
+})
+
+test('gloss, replace and hover keep the right surface and manual heat deepens', () => {
+  const sandbox = ctxForClient()
+  const index = sandbox.__CWB_TEST__.buildContextIndex(packData, ['cet4'])
+  const options = { context: '我看电影。', profile: { knownRank: 0, saved: {} } }
+  const gloss = sandbox.__CWB_TEST__.transformChineseText('我看电影。', index, 2, { ...options, mode: 'gloss' })
+  assert.equal(gloss.find((segment) => segment.type === 'word')?.entry.w, 'watch')
+  assert.equal(gloss.find((segment) => segment.type === 'word')?.text, '看电影')
+  const replace = sandbox.__CWB_TEST__.transformChineseText('我看电影。', index, 2, { ...options, mode: 'replace' })
+  assert.equal(replace.find((segment) => segment.type === 'word')?.text, 'watch')
+  const hover = sandbox.__CWB_TEST__.transformChineseText('我看电影。', index, 2, { ...options, mode: 'hover' })
+  assert.equal(hover.find((segment) => segment.type === 'word')?.text, '看电影')
+  assert.equal(sandbox.__CWB_TEST__.wordHeat({ manualUnknown: 1, srs: {} }).level, 'watch')
+  assert.equal(sandbox.__CWB_TEST__.wordHeat({ manualUnknown: 2, srs: {} }).level, 'warm')
+  assert.equal(sandbox.__CWB_TEST__.wordHeat({ manualUnknown: 3, srs: {} }).level, 'hot')
+})

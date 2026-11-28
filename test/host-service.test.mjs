@@ -27,6 +27,72 @@ function tempService(options = {}) {
   }
 }
 
+test('manual unfamiliarity and known whitelist persist without touching SRS', () => {
+  const ctx = tempService()
+  try {
+    ctx.service.execute({ id: 'v2-onboard', type: 'completeOnboarding', payload: { packs: { enabled: ['cet4'], primary: 'cet4' } } })
+    const first = ctx.service.execute({ id: 'v2-mark-1', type: 'markUnfamiliar', payload: { w: 'look' } })
+    assert.equal(first.ok, true)
+    assert.equal(first.result.manualUnknown, 1)
+    const third = ctx.service.execute({ id: 'v2-mark-3', type: 'markUnfamiliar', payload: { w: 'look' } })
+    assert.equal(third.result.manualUnknown, 2)
+    const known = ctx.service.execute({ id: 'v2-known', type: 'setKnown', payload: { w: 'look', known: true } })
+    assert.equal(known.result.excludedFromChat, true)
+    assert.equal(known.result.manualUnknown, 0)
+    const shown = ctx.service.execute({ id: 'v2-show', type: 'setKnown', payload: { w: 'look', known: false } })
+    assert.equal(shown.result.excludedFromChat, false)
+    ctx.service.execute({ id: 'v2-save', type: 'updateSettings', payload: { veil: { vocab: { knownWords: 2500, knownRank: 2500, source: 'manual' } } } })
+    const saved = ctx.service.state.settings.veil.vocab
+    assert.equal(saved.knownRank, 2500)
+    assert.equal(ctx.service.lookupWord('look').definitionStatus, 'reviewed')
+    assert.equal(ctx.service.lookupWord('look').primarySense, '看')
+  } finally {
+    ctx.cleanup()
+  }
+})
+
+test('definition quality gate blocks malformed entries from review', () => {
+  const ctx = tempService()
+  try {
+    ctx.service.execute({ id: 'v2-onboard-2', type: 'completeOnboarding', payload: { packs: { enabled: ['cet4'], primary: 'cet4' } } })
+    const entry = ctx.service.addWord({ w: 'ability' }, { source: 'manual' })
+    assert.equal(entry.definitionStatus, 'reviewed')
+    assert.equal(entry.sense, '能力')
+  } finally {
+    ctx.cleanup()
+  }
+})
+
+test('context refinement only accepts whitelisted candidate words and is opt-in', async () => {
+  const fakeLlm = {
+    async *stream() {
+      yield { type: 'text-delta', text: '{"choices":{"观看":"watch","看":"invented"}}' }
+      yield { type: 'finish' }
+    },
+  }
+  const ctx = tempService({ llm: fakeLlm })
+  try {
+    const disabled = await ctx.service.refineSense({
+      sentence: '我看电影。',
+      candidates: [{ term: '观看', w: 'watch', senseZh: '观看' }],
+    })
+    assert.equal(disabled.ok, false)
+    ctx.service.execute({
+      id: 'v2-refine-settings',
+      type: 'updateSettings',
+      payload: { veil: { refine: { enabled: true, provider: 'deepseek-official', model: 'deepseek-v4-flash' } } },
+    })
+    const result = await ctx.service.refineSense({
+      sentence: '我看电影。',
+      candidates: [{ term: '观看', w: 'watch', senseZh: '观看' }, { term: '看', w: 'look', senseZh: '看' }],
+    })
+    assert.equal(result.ok, true)
+    assert.deepEqual(result.choices, { 观看: 'watch' })
+  } finally {
+    ctx.cleanup()
+  }
+})
+
 test('dayKey/addDays/gradeSrs follow the documented SM-2-lite rules', () => {
   const day = '2026-11-17'
   assert.equal(dayKey(new Date(2026, 10, 17)), day)

@@ -1,6 +1,6 @@
 {
   "name": "dsh-word-veil",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "词纱 (Word Veil) — 在 DSH 对话里把考试词替换成英文的显示层词纱，带词本、SRS 复习与多级词包。",
   "type": "module",
   "main": "lib/index.js",

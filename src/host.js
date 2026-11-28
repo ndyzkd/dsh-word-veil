@@ -239,6 +239,7 @@ function normalizeSettings(raw, packIds) {
     examDates: [],
     autoCapture: { enabled: false, maxPerMessage: 3, dailyCap: 5, excludeCwdPatterns: [] },
     badge: { enabled: true },
+    veil: {},
   }
   const settings = { ...base, ...(raw ?? {}) }
   const explicitEnabled = typeof raw?.enabled === 'boolean' ? raw.enabled : undefined
@@ -274,9 +275,74 @@ function normalizeSettings(raw, packIds) {
       : [],
   }
   settings.badge = { enabled: settings.badge?.enabled !== false }
+  const rawVeil = settings.veil ?? {}
+  const rawVocab = rawVeil.vocab ?? {}
+  const vocabSource = ['default', 'manual', 'level', 'test-simple', 'test-accurate'].includes(rawVocab.source)
+    ? rawVocab.source
+    : 'default'
+  settings.veil = {
+    display: ['gloss', 'replace', 'hover'].includes(rawVeil.display) ? rawVeil.display : 'gloss',
+    maxPerBlock: clampInt(rawVeil.maxPerBlock, 2, 0, 5),
+    vocab: {
+      knownWords: clampInt(rawVocab.knownWords, 1000, 0, 20000),
+      knownRank: clampInt(rawVocab.knownRank, clampInt(rawVocab.knownWords, 1000, 0, 20000), 0, 50000),
+      source: vocabSource,
+      confidence: Number.isFinite(Number(rawVocab.confidence)) ? Math.max(0, Math.min(1, Number(rawVocab.confidence))) : 0,
+      testedAt: isValidDay(rawVocab.testedAt) ? rawVocab.testedAt : '',
+    },
+    refine: {
+      enabled: rawVeil.refine?.enabled === true,
+      provider: String(rawVeil.refine?.provider ?? '').slice(0, 120),
+      model: String(rawVeil.refine?.model ?? '').slice(0, 160),
+      maxSentencesPerReply: clampInt(rawVeil.refine?.maxSentencesPerReply, 2, 1, 4),
+    },
+  }
   settings.onboardingDone = settings.onboardingDone === true
   settings.enabled = explicitEnabled ?? settings.onboardingDone
   return settings
+}
+
+function stripPosPrefix(value) {
+  return String(value ?? '').replace(/^\s*(?:n|vt|vi|v|adj|a|adv|ad|prep|pron|conj|num|art|int|aux|abbr)\.\s*/i, '').trim()
+}
+
+function splitDefinitionSenses(value) {
+  return String(value ?? '')
+    .split(/[；;]/)
+    .map((part) => stripPosPrefix(part))
+    .filter((part) => /[\u4e00-\u9fff]/.test(part))
+}
+
+function primaryDefinition(value) {
+  return splitDefinitionSenses(value)[0] ?? ''
+}
+
+function isUsableDefinition(value) {
+  const text = String(value ?? '').trim()
+  return /[\u4e00-\u9fff]/.test(text)
+    && !/[<>]/.test(text)
+    && !/https?:\/\//i.test(text)
+    && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(text)
+}
+
+function applyDefinitionQuality(key, word, definitions) {
+  const override = definitions?.words?.[key]
+  const cn = String(override?.cn ?? word.cn ?? '').trim()
+  const status = override?.status === 'blocked'
+    ? 'blocked'
+    : override
+      ? 'reviewed'
+      : (isUsableDefinition(cn) ? 'verified' : 'blocked')
+  const primarySense = String(override?.primarySense ?? primaryDefinition(cn)).trim()
+  return {
+    ...word,
+    ph: String(override?.ph ?? word.ph ?? ''),
+    pos: String(override?.pos ?? word.pos ?? ''),
+    cn,
+    sense: primarySense || cn,
+    primarySense,
+    definitionStatus: status,
+  }
 }
 
 function loadPacks(packsDir) {
@@ -284,9 +350,16 @@ function loadPacks(packsDir) {
   if (!existsSync(indexPath)) throw new Error(`missing pack index: ${indexPath}`)
   const index = JSON.parse(readFileSync(indexPath, 'utf8'))
   if (!Array.isArray(index) || index.length === 0) throw new Error('packs/index.json is empty')
+  const warnings = []
+  const definitionsPath = join(packsDir, 'definitions.json')
+  let definitions = { words: {} }
+  if (existsSync(definitionsPath)) {
+    try { definitions = JSON.parse(readFileSync(definitionsPath, 'utf8')) } catch (error) {
+      warnings.push(`definitions.json: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
   const packs = new Map()
   const allWords = new Map()
-  const warnings = []
   for (const meta of index) {
     try {
       if (!meta || typeof meta.id !== 'string' || typeof meta.file !== 'string' || basename(meta.file) !== meta.file) throw new Error('bad metadata')
@@ -295,10 +368,13 @@ function loadPacks(packsDir) {
       const core = new Set(data.core)
       const pack = { meta, data, core }
       packs.set(meta.id, pack)
-      for (const word of data.words) {
+      for (let index = 0; index < data.words.length; index++) {
+        const word = data.words[index]
         if (!word || typeof word.w !== 'string' || !word.w) continue
         const key = word.w.toLowerCase()
-        if (!allWords.has(key)) allWords.set(key, { ...word, w: key, packs: [] })
+        const enriched = applyDefinitionQuality(key, word, definitions)
+        data.words[index] = enriched
+        if (!allWords.has(key)) allWords.set(key, { ...enriched, w: key, packs: [] })
         allWords.get(key).packs.push(meta.id)
       }
     } catch (error) {
@@ -378,6 +454,7 @@ function normalizeEntry(raw, packIds, fallbackDay = dayKey()) {
     contextZh: String(raw.contextZh ?? ''),
     note: String(raw.note ?? ''),
     excludedFromChat: raw.excludedFromChat === true,
+    manualUnknown: clampInt(raw.manualUnknown, 0, 0, 5),
     srs,
     stats: {
       seen: clampInt(raw.stats?.seen, 0, 0, 1000000),
@@ -388,11 +465,12 @@ function normalizeEntry(raw, packIds, fallbackDay = dayKey()) {
 }
 
 class WordbookService {
-  constructor({ dataDir, packsDir = PACKS_DIR, logger = console, now = () => new Date() }) {
+  constructor({ dataDir, packsDir = PACKS_DIR, logger = console, now = () => new Date(), llm = null }) {
     this.dataDir = dataDir
     this.packsDir = packsDir
     this.logger = logger
     this.now = now
+    this.llm = llm
     this.packs = loadPacks(packsDir)
     this.packIds = new Set(this.packs.packs.keys())
     this.wordbookPath = join(dataDir, 'wordbook.json')
@@ -401,7 +479,27 @@ class WordbookService {
     this.corrupt = false
     this.inbox = this.loadInbox()
     this.state = this.loadState()
+    this.reconcileDefinitions()
     this.parkStaleAuto()
+  }
+
+  reconcileDefinitions() {
+    for (const entry of Object.values(this.state.words ?? {})) {
+      const known = this.lookupWord(entry.w)
+      if (known) {
+        entry.cn = known.cn
+        entry.sense = known.primarySense || known.sense || known.cn
+        entry.ph = known.ph || entry.ph
+        entry.pos = known.pos || entry.pos
+        entry.rank = known.rank ?? entry.rank
+        entry.definitionStatus = known.definitionStatus
+        entry.primarySense = known.primarySense
+      } else {
+        entry.definitionStatus = isUsableDefinition(entry.cn) ? 'verified' : 'blocked'
+        entry.primarySense = primaryDefinition(entry.cn)
+        if (!entry.sense) entry.sense = entry.primarySense || entry.cn
+      }
+    }
   }
 
   today() {
@@ -695,7 +793,9 @@ class WordbookService {
       ph: String(payload?.ph ?? known?.ph ?? ''),
       pos: String(payload?.pos ?? known?.pos ?? ''),
       cn: String(payload?.cn ?? known?.cn ?? ''),
-      sense: String(payload?.sense ?? payload?.cn ?? known?.cn ?? ''),
+      sense: String(payload?.sense ?? payload?.cn ?? known?.primarySense ?? known?.cn ?? ''),
+      primarySense: String(known?.primarySense ?? payload?.primarySense ?? ''),
+      definitionStatus: known?.definitionStatus ?? (isUsableDefinition(payload?.cn ?? known?.cn) ? 'verified' : 'blocked'),
       rank: Number(payload?.rank ?? known?.rank) || 999999,
       addedAt: Date.now(),
       updatedAt: Date.now(),
@@ -705,6 +805,7 @@ class WordbookService {
       contextZh: String(payload?.contextZh ?? '').slice(0, 200),
       note: String(payload?.note ?? '').slice(0, 5000),
       excludedFromChat: false,
+      manualUnknown: clampInt(payload?.manualUnknown, 0, 0, 5),
       srs: defaultSrs(due),
       stats: { seen: 1, graded: 0, lastSeenDay: today },
     }
@@ -738,7 +839,31 @@ class WordbookService {
     if (typeof patch?.contextZh === 'string') entry.contextZh = patch.contextZh.slice(0, 200)
     if (typeof patch?.sense === 'string') entry.sense = patch.sense.slice(0, 300)
     if (typeof patch?.excludedFromChat === 'boolean') entry.excludedFromChat = patch.excludedFromChat
+    if (patch?.manualUnknown !== undefined) entry.manualUnknown = clampInt(patch.manualUnknown, entry.manualUnknown ?? 0, 0, 5)
     if (patch?.autoState === 'parked' || patch?.autoState === 'active') entry.autoState = patch.autoState
+    entry.updatedAt = Date.now()
+    return entry
+  }
+
+  markUnfamiliar(w) {
+    const key = String(w ?? '').toLowerCase()
+    if (!WORD_RE.test(key)) throw new Error('invalid word')
+    let entry = this.state.words[key]
+    if (!entry) entry = this.addWord({ w: key }, { source: 'manual' })
+    entry.manualUnknown = clampInt((entry.manualUnknown ?? 0) + 1, 1, 1, 5)
+    entry.excludedFromChat = false
+    entry.autoState = 'active'
+    entry.updatedAt = Date.now()
+    return entry
+  }
+
+  setKnown(w, known) {
+    const key = String(w ?? '').toLowerCase()
+    if (!WORD_RE.test(key)) throw new Error('invalid word')
+    let entry = this.state.words[key]
+    if (!entry) entry = this.addWord({ w: key }, { source: 'manual' })
+    entry.excludedFromChat = known === true
+    if (entry.excludedFromChat) entry.manualUnknown = 0
     entry.updatedAt = Date.now()
     return entry
   }
@@ -993,6 +1118,12 @@ class WordbookService {
             daily: { ...current.daily, ...(payload.daily ?? {}) },
             autoCapture: { ...current.autoCapture, ...(payload.autoCapture ?? {}) },
             badge: { ...current.badge, ...(payload.badge ?? {}) },
+            veil: {
+              ...current.veil,
+              ...(payload.veil ?? {}),
+              vocab: { ...current.veil?.vocab, ...(payload.veil?.vocab ?? {}) },
+              refine: { ...current.veil?.refine, ...(payload.veil?.refine ?? {}) },
+            },
             examDates: payload.examDates ?? current.examDates,
             enabled: payload.enabled !== false,
             onboardingDone: true,
@@ -1013,6 +1144,12 @@ class WordbookService {
             daily: { ...current.daily, ...(payload.daily ?? {}) },
             autoCapture: { ...current.autoCapture, ...(payload.autoCapture ?? {}) },
             badge: { ...current.badge, ...(payload.badge ?? {}) },
+            veil: {
+              ...current.veil,
+              ...(payload.veil ?? {}),
+              vocab: { ...current.veil?.vocab, ...(payload.veil?.vocab ?? {}) },
+              refine: { ...current.veil?.refine, ...(payload.veil?.refine ?? {}) },
+            },
             examDates: payload.examDates ?? current.examDates,
           }
           const next = normalizeSettings(merged, this.packIds)
@@ -1030,6 +1167,12 @@ class WordbookService {
           break
         case 'updateWord':
           result = this.updateWord(String(payload.w ?? '').toLowerCase(), payload)
+          break
+        case 'markUnfamiliar':
+          result = this.markUnfamiliar(String(payload.w ?? ''))
+          break
+        case 'setKnown':
+          result = this.setKnown(String(payload.w ?? ''), payload.known === true)
           break
         case 'gradeWord':
           result = this.gradeWord(payload)
@@ -1164,6 +1307,7 @@ class WordbookService {
     if (scope === 'mastered') words = words.filter((word) => isMastered(word.srs))
     else if (scope === 'stubborn') words = words.filter((word) => isStubborn(word.srs))
     else words = words.filter((word) => word.srs?.due && word.srs.due <= today && word.autoState !== 'parked')
+    words = words.filter((word) => word.definitionStatus !== 'blocked')
     words.sort((a, b) => {
       const ac = core.has(a.w) ? 0 : 1
       const bc = core.has(b.w) ? 0 : 1
@@ -1201,6 +1345,62 @@ class WordbookService {
       corrupt: this.corrupt,
       packs: this.packs.index.map((meta) => ({ id: meta.id, wordCount: meta.wordCount, warnings: this.packs.warnings })),
     }
+  }
+
+  async refineSense(payload) {
+    const settings = this.state.settings.veil?.refine ?? {}
+    if (!settings.enabled) return { ok: false, error: 'context refinement is disabled' }
+    if (!this.llm || typeof this.llm.stream !== 'function') return { ok: false, error: 'llm service unavailable' }
+    const sentence = String(payload?.sentence ?? '').slice(0, 1600)
+    const candidates = Array.isArray(payload?.candidates) ? payload.candidates.slice(0, 12) : []
+    if (!sentence || candidates.length === 0) return { ok: false, error: 'sentence and candidates are required' }
+    const provider = String(payload?.provider || settings.provider || '').trim()
+    const model = String(payload?.model || settings.model || '').trim()
+    if (!provider || !model) return { ok: false, error: 'provider and model are required' }
+    const allowed = new Map()
+    const lines = []
+    for (const item of candidates) {
+      const id = String(item?.term ?? '').slice(0, 20)
+      const word = String(item?.w ?? '').trim()
+      if (!id || !WORD_RE.test(word)) continue
+      allowed.set(id, word)
+      lines.push(`${id}: ${word} (${String(item?.senseZh ?? '').slice(0, 60)})`)
+    }
+    if (allowed.size === 0) return { ok: false, error: 'no valid candidates' }
+    const prompt = [
+      'Choose the best English word for each Chinese word from the candidates.',
+      'Use the Chinese sentence context. Do not invent words.',
+      'Return only JSON: {"choices":{"<chinese-word>":"<english-word>"}}.',
+      'If uncertain, omit the key.',
+      `Sentence: ${sentence}`,
+      'Candidates:',
+      ...lines,
+    ].join('\n')
+    const stream = this.llm.stream({
+      provider,
+      model,
+      messages: [{ role: 'user', content: [{ type: 'text', text: prompt }] }],
+    })
+    let output = ''
+    const consume = async () => {
+      for await (const chunk of stream) {
+        if (chunk?.type === 'text-delta') output += chunk.text ?? chunk.delta ?? chunk.content ?? ''
+        if (chunk?.type === 'finish') break
+      }
+    }
+    await Promise.race([
+      consume(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('context refinement timed out')), 8000)),
+    ])
+    const match = output.match(/\{[\s\S]*\}/)
+    if (!match) return { ok: false, error: 'model returned no JSON' }
+    let parsed
+    try { parsed = JSON.parse(match[0]) } catch { return { ok: false, error: 'invalid model JSON' } }
+    const choices = {}
+    for (const [term, word] of Object.entries(parsed?.choices ?? {})) {
+      if (allowed.has(term) && allowed.get(term) === word) choices[term] = word
+    }
+    return { ok: true, choices }
   }
 
   dispose() {
@@ -1285,6 +1485,17 @@ export function createRouteHandler(service) {
         return sendJson(res, 200, { ok: true, cleared: true })
       }
       if (rest === '/status' && method === 'GET') return sendJson(res, 200, { ok: true, status: service.status() })
+      if (rest === '/sense' && method === 'POST') {
+        const contentType = String(req.headers?.['content-type'] ?? '')
+        if (!contentType.toLowerCase().startsWith('application/json')) {
+          return sendJson(res, 415, { ok: false, error: 'content-type must be application/json' })
+        }
+        const body = await readBody(req, 64 * 1024)
+        let payload
+        try { payload = JSON.parse(body) } catch { return sendJson(res, 400, { ok: false, error: 'invalid json' }) }
+        const result = await service.refineSense(payload)
+        return sendJson(res, result.ok ? 200 : 400, result)
+      }
       if (rest === '/command' && method === 'POST') {
         const contentType = String(req.headers?.['content-type'] ?? '')
         if (!contentType.toLowerCase().startsWith('application/json')) {
@@ -1328,6 +1539,7 @@ export function createService(options = {}) {
     packsDir: options.packsDir ?? PACKS_DIR,
     logger: options.logger ?? console,
     now: options.now ?? (() => new Date()),
+    llm: options.llm ?? null,
   })
 }
 
@@ -1336,7 +1548,11 @@ export const inject = []
 /** Cordis plugin entry: capture events and serve the local routes. */
 export function apply(ctx) {
   try {
-    const service = createService({ dataDir: resolveDataDir(), logger: ctx?.logger ?? console })
+    const service = createService({
+      dataDir: resolveDataDir(),
+      logger: ctx?.logger ?? console,
+      llm: typeof ctx?.get === 'function' ? ctx.get('llm') : ctx?.llm,
+    })
     if (typeof ctx?.effect === 'function') {
       ctx.effect(() => () => service.dispose(), 'dsh-word-veil: flush')
     }
