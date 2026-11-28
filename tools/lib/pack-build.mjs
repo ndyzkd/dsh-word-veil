@@ -21,8 +21,8 @@ export function cleanTranslation(value) {
   const chosen = CJK_RE.test(withoutDomain) ? withoutDomain : normalized.replace(/\[[^\]]{1,12}\]/g, '')
   return chosen
     .replace(/\[[^\]]{1,12}\]/g, '')
+    .replace(/\s*[；;]\s*/g, '；')
     .replace(/\s+/g, ' ')
-    .replace(/\s*；\s*/g, '；')
     .replace(/；{2,}/g, '；')
     .replace(/^[；;,\s]+|[；;,\s]+$/g, '')
     .slice(0, 180)

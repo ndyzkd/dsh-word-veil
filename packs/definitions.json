@@ -35,6 +35,99 @@
       "cn": "n. 策略，战略",
       "pos": "n.",
       "primarySense": "策略"
+    },
+    "sustainable": {
+      "cn": "adj. 可持续的；能长期维持的；可承受的",
+      "pos": "adj.",
+      "primarySense": "可持续的"
+    },
+    "biodiversity": {
+      "cn": "n. 生物多样性",
+      "pos": "n.",
+      "ph": "ˌbaɪəʊdaɪˈvɜːsəti",
+      "primarySense": "生物多样性"
+    },
+    "sediment": {
+      "cn": "n. 沉淀物，沉积物；沉积",
+      "pos": "n.",
+      "primarySense": "沉淀物"
+    },
+    "acclimatise": {
+      "cn": "v. （使）适应气候（或环境），使习惯",
+      "pos": "v.",
+      "primarySense": "适应"
+    },
+    "centralisation": {
+      "cn": "n. 集中；中央集权化",
+      "pos": "n.",
+      "primarySense": "集中"
+    },
+    "familiarise": {
+      "cn": "v. 使熟悉，使了解；使习惯",
+      "pos": "v.",
+      "primarySense": "使熟悉"
+    },
+    "legitimise": {
+      "cn": "v. 使合法；证明……正当",
+      "pos": "v.",
+      "primarySense": "使合法"
+    },
+    "resit": {
+      "cn": "v. 重考，补考；n. 重考",
+      "pos": "v. n.",
+      "primarySense": "重考"
+    },
+    "sycamore": {
+      "cn": "n. 西克莫槭；悬铃木",
+      "pos": "n.",
+      "primarySense": "西克莫槭"
+    },
+    "vocalisation": {
+      "cn": "n. 发声；发音；声乐化",
+      "pos": "n.",
+      "primarySense": "发声"
+    },
+    "information": {
+      "cn": "n. 信息，消息；资料；通知",
+      "pos": "n.",
+      "ph": "ˌɪnfəˈmeɪʃən",
+      "primarySense": "信息"
+    },
+    "consider": {
+      "cn": "v. 考虑；认为；体谅",
+      "pos": "v.",
+      "ph": "kənˈsɪdə",
+      "primarySense": "考虑"
+    },
+    "area": {
+      "cn": "n. 区域，地区；面积；领域",
+      "pos": "n.",
+      "ph": "ˈeəriə",
+      "primarySense": "区域"
+    },
+    "photosynthesis": {
+      "cn": "n. 光合作用",
+      "pos": "n.",
+      "ph": "ˌfəʊtəʊˈsɪnθəsɪs",
+      "primarySense": "光合作用"
+    },
+    "power": {
+      "cn": "n. 力量；权力；电力；功率；v. 为……供电",
+      "pos": "n. v.",
+      "ph": "ˈpaʊə",
+      "primarySense": "力量"
+    },
+    "set": {
+      "cn": "v. 放置；设定；使处于；n. 一套；集合；adj. 固定的",
+      "pos": "v. n. adj.",
+      "ph": "set",
+      "primarySense": "放置"
+    },
+    "zombie": {
+      "cn": "n. 僵尸；还魂尸；麻木的人",
+      "pos": "n.",
+      "ph": "ˈzɒmbi",
+      "primarySense": "僵尸"
     }
   }
 }

@@ -30,7 +30,7 @@ test('routes expose state, summary, packs, pack data and status', async () => {
     const summary = await fetch(`${base}/summary`).then((r) => r.json())
     assert.equal(summary.summary.wordCount, 0)
     const packs = await fetch(`${base}/packs`).then((r) => r.json())
-    assert.deepEqual(packs.packs.map((pack) => pack.id), ['primary', 'ket', 'pet', 'gaokao', 'cet4', 'cet6', 'kaoyan'])
+    assert.deepEqual(packs.packs.map((pack) => pack.id), ['primary', 'ket', 'pet', 'gaokao', 'cet4', 'cet6', 'kaoyan', 'ielts', 'toefl'])
     const cet4 = await fetch(`${base}/packs/cet4`).then((r) => r.json())
     assert.equal(cet4.pack.id, 'cet4')
     assert.ok(cet4.pack.words.length > 3000)

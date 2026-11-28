@@ -10,7 +10,7 @@ const read = (name) => JSON.parse(readFileSync(join(ROOT, name), 'utf8'))
 const index = read('packs/index.json')
 const report = read('data/report.json')
 
-const PACK_IDS = ['primary', 'ket', 'pet', 'gaokao', 'cet4', 'cet6', 'kaoyan']
+const PACK_IDS = ['primary', 'ket', 'pet', 'gaokao', 'cet4', 'cet6', 'kaoyan', 'ielts', 'toefl']
 const config = read('packs.config.json')
 const MIN_WORDS = new Map(config.packs.map((pack) => [pack.id, pack.minWords]))
 
@@ -73,6 +73,27 @@ test('committed packs cover every verified syllabus headword', () => {
     assert.equal(data.wordCount, verified.size)
     assert.equal(report.verification[pack.id].missing, 0)
   }
+})
+
+test('IELTS and TOEFL packs carry sourced advanced vocabulary and reviewed overrides', () => {
+  const ielts = read('packs/ielts.json')
+  const toefl = read('packs/toefl.json')
+  const ieltsWords = new Map(ielts.words.map((word) => [word.w, word]))
+  const toeflWords = new Map(toefl.words.map((word) => [word.w, word]))
+  assert.ok(ielts.wordCount >= 6200)
+  assert.ok(toefl.wordCount >= 5900)
+  for (const word of ['biodiversity', 'sustainable', 'photosynthesis', 'ecosystem', 'hypothesis']) {
+    assert.ok(ieltsWords.has(word), `IELTS includes ${word}`)
+  }
+  for (const word of ['photosynthesis', 'ecosystem', 'hypothesis', 'sediment']) {
+    assert.ok(toeflWords.has(word), `TOEFL includes ${word}`)
+  }
+  assert.match(ielts.source, /雅思/)
+  assert.match(toefl.source, /托福/)
+  const definitions = read('packs/definitions.json').words
+  assert.match(definitions.sustainable.cn, /可持续/)
+  assert.match(definitions.biodiversity.cn, /生物多样性/)
+  assert.ok(definitions.biodiversity.ph)
 })
 
 test('committed packs keep a useful phonetic and part-of-speech coverage', () => {

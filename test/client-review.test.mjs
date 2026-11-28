@@ -115,7 +115,7 @@ test('client boot and commands work against the real local Host routes', async (
     let snapshot = app.getSnapshot()
     assert.equal(snapshot.connected, true)
     assert.equal(snapshot.state.settings.onboardingDone, false)
-    assert.equal(snapshot.packs.length, 7)
+    assert.equal(snapshot.packs.length, 9)
 
     await app.send('completeOnboarding', { packs: { enabled: ['cet4'], primary: 'cet4' }, daily: { preset: 'standard' } })
     snapshot = app.getSnapshot()

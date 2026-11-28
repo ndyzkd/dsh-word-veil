@@ -1,89 +1,104 @@
 # 词纱 · Word Veil
 
-> A display-layer word veil for DeepSeek Harness. Exam words in assistant replies are shown in English while the original Chinese stays in the session; a wordbook and spaced review live beside it.
+> 给 DeepSeek Harness 加一层「词纱」：agent 回复里的考试词显示成英文，原中文仍留在会话记录里；旁边有自己的词本和间隔复习。
 
-**Status:** `v1.1.0` preview, `v1.0.0` first public release. Desktop DSH only. No telemetry. The local veil never makes network requests. Context refinement is on by default, but it stays inert until a provider and model are configured; then it uses only the configured DSH model.
+**状态：** `v1.1.0` 预览，`v1.0.0` 首个公开版。仅支持桌面版 DSH；无遥测。默认本地词纱不联网。语境精修默认开启，但 provider/model 未填写时不会调用模型；填写后才会使用你配置的 DSH 模型。
 
-## What it does
+**语言：** 本文件为中文说明；English README: [`README.en.md`](README.en.md)。
 
-- **Word veil:** with the master switch on, selected exam words in settled assistant replies get a light English gloss while the Chinese sentence stays readable. Dotted underline, hover/focus card and click-to-collect work as before; `replace` and `hover` modes are also available. Code, paths, commands and links are left alone.
-- **Vocabulary profile:** a quick 12-question test, a more accurate 30-question test, or a manual estimate. Words below the estimated known threshold are not annotated, so `look` and other basic words stay out of the veil by default.
-- **Context-aware choice:** a local candidate index uses verified short senses and a small reviewed collocation table (`看电影` → watch, `看书` → read, `看医生` → see); ambiguous cases are skipped rather than guessed. Context refinement is on by default but requires a provider/model; when configured, it may ask the DSH model to choose only from the supplied candidates. Until then the header shows a red configuration warning and no model is called.
-- **Manual unfamiliarity and known words:** clicking a veiled word adds it to the wordbook and raises its manual unfamiliarity level (+1 per click). Repeated clicks deepen the colour from amber to orange to red. Right-click a word for a quick menu to lower/reset that level or undo the last “I know this” action. “I know this” hides the word from the veil permanently until re-enabled in the wordbook.
-- **Per-conversation switch:** a temporary switch in the conversation header follows the master switch by default. It can show the veil in one conversation without turning on collection, review or the pending badge.
-- **Exam packs:** Primary (PEP + Join In), KET, PET, Gaokao, CET-4, CET-6 and the postgraduate entrance exam. All packs use ECDICT for phonetics, POS and Chinese meanings; pack membership is kept as headword lists.
-- **Word heat:** error rate, recent wrong streaks, lapses, retry quality and manual unfamiliarity drive seven semantic bands. Warm colours are reserved for weak words; cool colours show progress. The legend, hover card and `aria-label` also carry the state as text.
-- **Wordbook sorting:** sort by due date, date added (newest/oldest), mastery (high/low), error risk (high/low), manual unfamiliarity, last reviewed, or alphabetically. The choice is remembered locally.
-- **Review:** recognition and production questions, light/standard/sprint/custom daily limits, a 60-day long-term interval cap, notes, JSON/Markdown export, local backups and corruption recovery.
-- **Local by design:** wordbook data lives under `~/.dsh/plugins-data/dsh-word-veil/`. Auto-capture is off by default and only runs on this machine.
+## 功能
 
-## Install
+- **词汇量画像**：简单测 12 题、准确测 30 题，或直接填写/选学段。低于估算已知阈值的词不进入词纱，`look` 这类基础词默认不显示英文。
+- **对话词纱**：默认保留中文，只在生词后加轻量英文注释（`注释/替换/悬停` 可切换）；代码、路径、命令、链接不处理。
+- **语境选择**：本地候选义项 + 人工审核搭配（`看电影→watch`、`看书→read`、`看医生→see`）；本地拿不准就不猜。“语境精修”默认开启，但 provider/model 未填写时不会调用模型，顶栏会用红字和红点提醒；填写后才把当前句子和候选发给 DSH 已配置模型。
+- **手动不熟与白名单**：点击词纱生词加入词本并让手动不熟等级 +1；重复点击颜色从琥珀→橙→红逐级加深。右键词纱单词可快速降低/重置不熟等级，或撤销最近一次「我学会了」。点「我学会了」后该词不再出现英文，可在词本重新显示。
+- **本对话临时开关**：对话顶栏有临时开关，默认跟随总开关；可以只让当前对话显示词纱。
+- **九级词包**：小学（PEP + Join In）、KET、PET、高考、四级、六级、考研、**雅思**、**托福**。雅思 6,294 词、托福 5,992 词；音标、词性和中文释义来自 ECDICT，词头来自公开词表/配套词表。释义有结构问题会标记为待复核并排除出词纱/测试/复习。
+- **错误热力**：错误率、近期连错、lapses、retry 质量和手动不熟等级共同决定颜色；图例、悬浮卡和 `aria-label` 同时带文字状态。
+- **单词本排序**：支持按到期时间、添加时间（新→旧/旧→新）、掌握程度（熟→生/生→熟）、易错程度（高→低/低→高）、手动不熟等级、最近复习和字母顺序；选择会保存在本机。
+- **复习**：英→中/中→英、轻量/标准/冲刺/自定义每日档位、长期 60 天上限、笔记、JSON/Markdown 导出、本机备份和损坏恢复。
+- **本地优先**：词本数据在 `~/.dsh/plugins-data/dsh-word-veil/`；自动收集默认关闭，只在本机运行。
 
-### From the GitHub source (current)
+## 词包来源与准确性
 
-1. Clone the repository:
+雅思、托福词包不是凭空生成的“官方词表”，而是从公开词表/配套词表取**词头**，再由 ECDICT 提供音标、词性和中文释义：
 
-   ```bash
-   git clone https://github.com/ndyzkd/dsh-word-veil.git
-   ```
+| 词包 | 词头来源 | 词数 | 核心层 |
+|---|---|---:|---:|
+| 雅思 | 新东方《雅思词汇 7000》配套词头 ∪ IELTS 3T 词头 | 6,294 | 1,800 |
+| 托福 | 张红岩《托福词汇 词以类记》词头 ∪ TOEFL 3T 词头 | 5,992 | 1,800 |
 
-2. In DSH open **Plugins > Add plugin** and select the cloned directory.
-3. **Fully quit and reopen DSH.** Client modules are scanned at startup; a page refresh alone is not enough.
-4. Open **词纱** from the sidebar and complete the first-run setup.
+- 雅思原始并集 6,319，剔除 25 个 ECDICT 无可用单字条目的词头；托福原始并集 5,995，剔除 3 个。
+- 构建时会校验：每个词必须有中文释义；音标覆盖 ≥85%；词性覆盖 ≥90%；不允许重复词头。
+- `sustainable`、`biodiversity`、`sediment`、`acclimatise` 等高频/高风险词在 `packs/definitions.json` 做了人工复核 override。
+- 独立课程与计数参考：[雅思 21 天 6600 词](https://www.bilibili.com/video/av116645439735793)、[雅思词汇胜经 9000 词](https://www.bilibili.com/video/av824355832)、[托福词以类记（张红岩）](https://www.bilibili.com/video/av427161963)。这些是课程参考，不是数据源。
+- 详细来源、B 站核对和 SHA-256 见 [`data/verified/README.md`](data/verified/README.md) 与 [`docs/DATA.md`](docs/DATA.md)。
+- 不宣称与 Cambridge、ETS、雅思/托福官方或任何考试机构存在隶属关系；核心层按 ECDICT 词频补齐，不是官方真题顺序。
 
-### From npm (once `dsh-word-veil@1.1.0` is published)
+## 安装
 
-Install the package `dsh-word-veil` through DSH's plugin manager, then fully restart DSH. Until the package is actually published, use the source install above; do not treat this README as a promise that the npm version already exists.
+### 从 GitHub 源码（当前）
 
-## Requirements
-
-- Desktop DeepSeek Harness `0.2.2-rc.3` or a compatible release.
-- No runtime dependencies beyond the React supplied by DSH.
-- Node.js 20+ only for building and testing the source.
-
-## Privacy
-
-- No telemetry, analytics or remote API calls in the default configuration.
-- **Context refinement:** enabled by default, but **no model is called until both provider and model are filled in**. Once configured, only the current sentence, the Chinese term and the candidate English words are sent to the DSH model; the full conversation, wordbook, exam dates and file paths are not sent. This consumes model tokens.
-- Auto-capture is opt-in; it reads local session messages and stores only words plus a short context fragment, never a full message.
-- Wordbook, inbox and backups stay in the local DSH data directory.
-- The Host routes listen on loopback and reject non-loopback requests.
-- Do not put personal paths, API keys, exam dates or wordbook exports in issues, screenshots or pull requests.
-
-## Data and license
-
-- **Code:** MIT. See [`LICENSE`](LICENSE) and [`NOTICE.md`](NOTICE.md).
-- **Exam packs:** ECDICT (MIT) supplies phonetics, POS and Chinese meanings. Membership lists are derived from public wordlists; their redistribution terms are not established by this project. `packs/definitions.json` contains a small set of manually reviewed overrides for high-risk common words; every displayed string remains source-derived. See [`docs/DATA.md`](docs/DATA.md) and [`data/verified/README.md`](data/verified/README.md) before redistributing the pack data.
-- For a maximally conservative deployment, publish the code and build packs locally from sources you have the right to use.
-- Core tiers are filled by ECDICT frequency; they are not official syllabus orders, and this project is not affiliated with Cambridge, any Chinese exam authority, or DeepSeek.
-
-## Development
-
-```powershell
-node tools/fetch-wordbank.mjs   # one-time build-time ECDICT download (~66 MB)
-node tools/build-packs.mjs      # packs/*.json + index + report
-node tools/build-client.mjs     # lib/client.js
-node tools/check.mjs            # static + generated-bundle checks
-npm test                        # Node test suite
+```bash
+git clone https://github.com/ndyzkd/dsh-word-veil.git
 ```
 
-The repository does not contain user data, local paths, screenshots from a personal machine or build caches.
+1. 在 DSH 打开 **Plugins > Add plugin**，选择克隆下来的目录。
+2. **完全退出 DSH 再打开**（客户端模块在启动时扫描，只刷新页面不够）。
+3. 从左侧栏打开 **词纱**，按引导选择词包和每日档位。
 
-## Limitations
+### 从 npm（`dsh-word-veil@1.1.0` 发布后）
 
-- The veil is word/term-level, not full-passage translation.
-- Only words present in an enabled pack are annotated.
-- Context selection is deliberately conservative: when local evidence is ambiguous and refinement is off, the word stays Chinese.
-- Definitions that fail the structural/source gate (`blocked`) are not used by the veil, vocabulary test or review; they remain visible in the wordbook with a review warning.
-- Streaming text is left alone until the reply settles.
-- Copying a selection that contains veiled words copies the visible rendering; turn the veil off if you need clean source text.
-- The code is a display-layer adapter over DSH Chat's assistant rows; a large Chat DOM change may require an adapter update.
+在 DSH 插件管理器里安装 `dsh-word-veil`，然后完整重启 DSH。未实际发布前请用上面的源码安装；不要把这个 README 当成 npm 已发布的承诺。
 
-## Links
+## 环境
 
-- [Detailed behavior and design](docs/DETAIL.md)
-- [Pack format](docs/PACKS.md)
-- [Data sources and counts](docs/DATA.md)
-- [Security and privacy policy](SECURITY.md)
-- [Contributing](CONTRIBUTING.md)
-- [Changelog](CHANGELOG.md)
+- 桌面版 DeepSeek Harness `0.2.2-rc.3` 或兼容版本。
+- 运行期除 DSH 提供的 React 外无额外依赖。
+- 构建/测试需要 Node.js 20+。
+
+## 隐私
+
+- 无遥测、分析或默认远端 API。
+- **语境精修**：默认开启，但 **provider 和 model 都填写前不会调用模型**。填写后只把当前句子、中文词和候选英文发送给 DSH 已配置模型，不发送完整对话、词本、考试日期或路径；会产生 token 消耗。开启但未配置时，词纱顶栏会显示红字和红点。
+- 自动收集默认关闭；开启后只读本机会话，保存单词和短上下文片段，不保存整条消息。
+- 词本、收件箱、备份只在本机 DSH 数据目录。
+- Host 路由只监听 loopback，拒绝非本机请求。
+- 不要在 issue、截图或 PR 里放个人路径、API key、考试日期或词本导出。
+
+## 数据与许可
+
+- **代码**：MIT，见 [`LICENSE`](LICENSE) 和 [`NOTICE.md`](NOTICE.md)。
+- **考试包**：ECDICT（MIT）提供音标、词性和中文；成员词头来自公开词表/配套词表，但这些词表的再分发条款尚未确认。雅思/托福词头来源与计数见 [`data/verified/README.md`](data/verified/README.md)；`packs/definitions.json` 只含少量人工复核的高风险词 override，显示文本仍来自源数据。发布或再分发词包前请阅读 [`docs/DATA.md`](docs/DATA.md)。
+- 最保守的部署方式是只发布代码，用户在本地用自己有权使用的词表构建词包。
+- 核心层按 ECDICT 词频补齐，不是官方大纲顺序；本项目与剑桥、任何中国考试机构、DeepSeek 均无隶属关系。
+
+## 开发
+
+```powershell
+node tools/fetch-wordbank.mjs   # 构建期下载 ECDICT（约 66MB，一次）
+node tools/build-packs.mjs      # 生成 packs/*.json + index + report
+node tools/build-client.mjs     # 生成 lib/client.js
+node tools/check.mjs            # 静态检查 + bundle 同步检查
+npm test                        # Node 测试
+```
+
+仓库不包含用户数据、个人机器路径、个人截图或构建缓存。
+
+## 限制
+
+- 词纱是词/短语级注释，不是全文翻译。
+- 只处理已启用词包和人工搭配表命中的词；本地语境证据不足时保持中文。
+- 只处理已结束的 assistant 回复，流式生成中的文本不处理。
+- 中文释义只来自源数据/人工 override；结构校验通过不等于逐条人工复核，`blocked` 词会被排除。
+- 复制包含词纱的选区会带出英文；需要干净原文时请关闭词纱。
+- 它是 DSH Chat assistant row 的显示层适配器；Chat DOM 大改版时可能需要更新适配。
+
+## 链接
+
+- [详细行为与设计](docs/DETAIL.md)
+- [词包格式](docs/PACKS.md)
+- [数据来源与计数](docs/DATA.md)
+- [安全与隐私](SECURITY.md)
+- [贡献指南](CONTRIBUTING.md)
+- [更新日志](CHANGELOG.md)

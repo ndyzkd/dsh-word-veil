@@ -45,6 +45,16 @@
       "listWords": 5385,
       "missing": 0,
       "missingSample": []
+    },
+    "ielts": {
+      "listWords": 6294,
+      "missing": 0,
+      "missingSample": []
+    },
+    "toefl": {
+      "listWords": 5992,
+      "missing": 0,
+      "missingSample": []
     }
   },
   "packs": [
@@ -96,6 +106,20 @@
       "core": 1500,
       "withPhonetic": 5376,
       "withPos": 5373
+    },
+    {
+      "id": "ielts",
+      "words": 6294,
+      "core": 1800,
+      "withPhonetic": 6166,
+      "withPos": 6210
+    },
+    {
+      "id": "toefl",
+      "words": 5992,
+      "core": 1800,
+      "withPhonetic": 5955,
+      "withPos": 5961
     }
   ],
   "notes": [
@@ -143,6 +167,18 @@
     "kaoyan": {
       "file": "data/verified/kaoyan.txt",
       "words": 5385,
+      "phrases": 0,
+      "skipped": 0
+    },
+    "ielts": {
+      "file": "data/verified/ielts.txt",
+      "words": 6294,
+      "phrases": 0,
+      "skipped": 0
+    },
+    "toefl": {
+      "file": "data/verified/toefl.txt",
+      "words": 5992,
       "phrases": 0,
       "skipped": 0
     }

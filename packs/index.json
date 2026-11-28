@@ -89,5 +89,31 @@
     "license": "MIT (ECDICT metadata); 词头来源与再分发条件见 data/verified/README.md（公开发布前复核）",
     "updatedAt": "2026.11",
     "file": "kaoyan.json"
+  },
+  {
+    "id": "ielts",
+    "name": "雅思",
+    "nameEn": "IELTS Academic",
+    "category": "国际考试",
+    "version": "2026.11",
+    "wordCount": 6294,
+    "coreCount": 1800,
+    "source": "新东方《雅思词汇 7000》词头 ∪ IELTS 3T 词头（Qwerty Learner）+ ECDICT",
+    "license": "MIT (ECDICT metadata); 词头来自公开词表/Qwerty Learner；释义、音标来自 ECDICT（MIT）。公开发布前复核词表再分发条件。",
+    "updatedAt": "2026.11",
+    "file": "ielts.json"
+  },
+  {
+    "id": "toefl",
+    "name": "托福",
+    "nameEn": "TOEFL iBT",
+    "category": "国际考试",
+    "version": "2026.11",
+    "wordCount": 5992,
+    "coreCount": 1800,
+    "source": "张红岩《托福词汇 词以类记》词头 ∪ TOEFL 3T 词头（Qwerty Learner）+ ECDICT",
+    "license": "MIT (ECDICT metadata); 词头来自公开词表/Qwerty Learner；释义、音标来自 ECDICT（MIT）。公开发布前复核词表再分发条件。",
+    "updatedAt": "2026.11",
+    "file": "toefl.json"
   }
 ]

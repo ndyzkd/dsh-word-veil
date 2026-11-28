@@ -42,6 +42,16 @@
       "file": "data/verified/kaoyan.txt",
       "source": "考研大纲词表 + ECDICT",
       "license": "词头来源与再分发条件见 data/verified/README.md（公开发布前复核）"
+    },
+    "ielts": {
+      "file": "data/verified/ielts.txt",
+      "source": "新东方《雅思词汇 7000》词头 ∪ IELTS 3T 词头（Qwerty Learner）+ ECDICT",
+      "license": "词头来自公开词表/Qwerty Learner；释义、音标来自 ECDICT（MIT）。公开发布前复核词表再分发条件。"
+    },
+    "toefl": {
+      "file": "data/verified/toefl.txt",
+      "source": "张红岩《托福词汇 词以类记》词头 ∪ TOEFL 3T 词头（Qwerty Learner）+ ECDICT",
+      "license": "词头来自公开词表/Qwerty Learner；释义、音标来自 ECDICT（MIT）。公开发布前复核词表再分发条件。"
     }
   },
   "packs": [
@@ -107,6 +117,24 @@
       "category": "国内考试",
       "coreSize": 1500,
       "minWords": 5200
+    },
+    {
+      "id": "ielts",
+      "tag": "ielts",
+      "name": "雅思",
+      "nameEn": "IELTS Academic",
+      "category": "国际考试",
+      "coreSize": 1800,
+      "minWords": 6200
+    },
+    {
+      "id": "toefl",
+      "tag": "toefl",
+      "name": "托福",
+      "nameEn": "TOEFL iBT",
+      "category": "国际考试",
+      "coreSize": 1800,
+      "minWords": 5900
     }
   ]
 }

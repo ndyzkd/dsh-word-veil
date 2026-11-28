@@ -1,7 +1,7 @@
 {
   "name": "dsh-word-veil",
   "version": "1.1.0",
-  "description": "词纱 (Word Veil) — DSH 对话的词汇量感知、语境注释层，带词本、SRS 复习与多级词包。",
+  "description": "词纱（Word Veil）— DSH 对话的词汇量感知、语境注解层，带词本、SRS 复习与雅思/托福级考试词包。",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -22,7 +22,7 @@
     "icon.svg",
     "cordis.patch.yml",
     "README.md",
-    "README.zh.md",
+    "README.en.md",
     "LICENSE",
     "CHANGELOG.md",
     "CONTRIBUTING.md",
@@ -52,6 +52,8 @@
     "cet4",
     "cet6",
     "kaoyan",
+    "ielts",
+    "toefl",
     "词纱"
   ],
   "license": "MIT",

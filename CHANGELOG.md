@@ -11,7 +11,8 @@
 - Context refinement now defaults on for new settings; if enabled with no provider/model, the panel header and Settings show a red dot + red warning, and no model call is made.
 - Sidebar red dot is now a **once-per-natural-day** reminder: it appears on the first DSH use of the day, stays until the Word Veil panel is opened, then stays off for the rest of that day. Pending counts no longer re-light it on the same day.
 - Context refinement switch now saves immediately, and provider/model save on blur; explicitly disabling it persists across DSH restarts instead of reverting to the default-on state.
-- 70 tests.
+- Added **IELTS (6,294 words)** and **TOEFL (5,992 words)** packs from published headword lists, with ECDICT definitions/phonetics, source attribution and a stricter definition gate. README is now Chinese by default; English moved to `README.en.md`.
+- 71 tests.
 
 ## 1.1.0 (2026-11-28)
 

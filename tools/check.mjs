@@ -13,7 +13,7 @@ const client = read('lib/client.js')
 const srcClient = read('src/client.js')
 const host = read('src/host.js')
 const patch = read('cordis.patch.yml')
-const packIds = ['primary', 'ket', 'pet', 'gaokao', 'cet4', 'cet6', 'kaoyan']
+const packIds = ['primary', 'ket', 'pet', 'gaokao', 'cet4', 'cet6', 'kaoyan', 'ielts', 'toefl']
 
 if (packageJson.name !== 'dsh-word-veil') errors.push('package name must be dsh-word-veil')
 if (!packageJson.dsh?.bundle?.patch) errors.push('missing dsh.bundle.patch')

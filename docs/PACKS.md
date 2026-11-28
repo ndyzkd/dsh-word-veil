@@ -76,7 +76,7 @@
 
 ```json
 { "id": "ielts", "tag": "ielts", "name": "雅思", "nameEn": "IELTS",
-  "category": "出国考试", "coreSize": 1500, "minWords": 3500 }
+  "category": "国际考试", "coreSize": 1800, "minWords": 6200 }
 ```
 
 2. 运行构建：
