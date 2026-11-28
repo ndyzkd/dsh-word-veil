@@ -959,7 +959,7 @@ const STYLES = `
 .cwb-tipPos{flex:none;padding:1px 5px;border-radius:999px;background:var(--dsw-alias-tooltip-key-bg,rgba(255,255,255,.18));color:var(--dsw-alias-tooltip-label,#fff);font-size:10px;line-height:16px}
 .cwb-tipPhonetic{color:color-mix(in srgb,var(--dsw-alias-tooltip-label,#f9fafb) 72%,transparent);font-size:11px;font-family:var(--dsw-font-mono,Consolas,monospace)}
 .cwb-tipWord{color:color-mix(in srgb,var(--dsw-alias-tooltip-label,#f9fafb) 88%,transparent);font-size:12px}
-.cwb-gloss{margin-left:2px;color:color-mix(in srgb,currentColor 62%,transparent);font-size:.78em;font-weight:500;letter-spacing:.01em}
+.cwb-gloss{display:inline-block;margin-left:3px;padding:0 3px;border-radius:3px;background:color-mix(in srgb,currentColor 9%,transparent);color:color-mix(in srgb,currentColor 90%,transparent);font-size:.9em;font-weight:600;letter-spacing:.01em;line-height:1.25}
 .cwb-tipActions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px}
 .cwb-tipButton{border:1px solid color-mix(in srgb,var(--dsw-alias-tooltip-label,#fff) 28%,transparent);border-radius:6px;background:color-mix(in srgb,var(--dsw-alias-tooltip-label,#fff) 12%,transparent);color:inherit;cursor:pointer;font:inherit;font-size:11px;line-height:1.4;padding:2px 7px}
 .cwb-tipButton:hover{background:color-mix(in srgb,var(--dsw-alias-tooltip-label,#fff) 22%,transparent)}
@@ -2216,6 +2216,9 @@ function wordHeat(word) {
 
 
 const CJK_CHAR_RE = /[\u4e00-\u9fff]/
+const CHINESE_SEGMENTER = typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function'
+  ? new Intl.Segmenter('zh', { granularity: 'word' })
+  : null
 const CN_STOP = new Set([
   '一个', '一种', '一些', '这个', '那个', '这些', '那些', '这种', '那种', '什么', '怎么', '为什么',
   '我们', '你们', '他们', '她们', '它们', '自己', '大家', '别人', '东西', '事情', '问题', '地方',
@@ -2363,20 +2366,37 @@ function transformChineseText(text, index, max = 12, options = {}) {
     const list = Array.isArray(raw) ? raw : [raw]
     return list.filter((entry) => definitionUsable(entry))
   }
+  const segmentStarts = new Set()
+  const segmentEnds = new Set()
+  if (CHINESE_SEGMENTER) {
+    try {
+      for (const part of CHINESE_SEGMENTER.segment(text)) {
+        segmentStarts.add(part.index)
+        segmentEnds.add(part.index + part.segment.length)
+      }
+    } catch { /* fall back to the old character scan */ }
+  }
+  const hasBoundaries = segmentStarts.size > 0
   for (let i = 0; i < text.length;) {
-    if (CJK_CHAR_RE.test(text[i]) && replaced < max) {
+    const phrase = phraseCandidate(text, i, lookup)
+    if (CJK_CHAR_RE.test(text[i]) && replaced < max && (!hasBoundaries || segmentStarts.has(i) || phrase)) {
       let found = null
-      const phrase = phraseCandidate(text, i, lookup)
+      let consumed = null
+      const phraseEndsAtBoundary = !phrase || !hasBoundaries || segmentEnds.has(i + phrase.phrase.length)
       const phraseChoice = phrase ? choices?.get?.(phrase.phrase) : null
-      if (phrase && (!phraseChoice || phrase.entry.w === phraseChoice) && !isKnownByProfile(phrase.entry, profile.saved?.[phrase.entry.w], profile)) {
+      if (phrase && phraseEndsAtBoundary && (!phraseChoice || phrase.entry.w === phraseChoice) && !isKnownByProfile(phrase.entry, profile.saved?.[phrase.entry.w], profile)) {
         found = { term: phrase.phrase, entry: phrase.entry }
-      } else if (phraseChoice) {
+      } else if (phrase && phraseChoice) {
         const candidates = lookup(phrase.phrase) ?? []
         const chosen = candidates.find((entry) => entry.w === phraseChoice)
         if (chosen && !isKnownByProfile(chosen, profile.saved?.[chosen.w], profile)) found = { term: phrase.phrase, entry: chosen }
+        else consumed = phrase.phrase
+      } else if (phrase) {
+        consumed = phrase.phrase
       } else {
         const limit = Math.min(10, text.length - i)
         for (let length = limit; length >= 2; length--) {
+          if (hasBoundaries && !segmentEnds.has(i + length)) continue
           const term = text.slice(i, i + length)
           const candidates = lookup(term)
           if (candidates.length === 0) continue
@@ -2386,6 +2406,8 @@ function transformChineseText(text, index, max = 12, options = {}) {
             ? { entry: selectedEntry }
             : resolveContextualCandidate(term, candidates, context, profile)
           if (resolved) { found = { term, entry: resolved.entry }; break }
+          consumed = term
+          break
         }
       }
       if (found) {
@@ -2399,6 +2421,11 @@ function transformChineseText(text, index, max = 12, options = {}) {
         })
         replaced++
         i += found.term.length
+        continue
+      }
+      if (consumed) {
+        plain += consumed
+        i += consumed.length
         continue
       }
     }

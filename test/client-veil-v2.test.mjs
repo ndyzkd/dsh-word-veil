@@ -46,6 +46,7 @@ const packData = {
     version: 1,
     words: [
       { w: 'look', pos: 'v.', cn: 'v. 看，注意', rank: 85 },
+      { w: 'now', pos: 'adv.', cn: 'adv. 现在，刚才', rank: 72 },
       { w: 'see', pos: 'v.', cn: 'v. 看见，看到', rank: 67 },
       { w: 'watch', pos: 'v.', cn: 'v. 观看，注视', rank: 323 },
       { w: 'read', pos: 'v.', cn: 'v. 阅读，读', rank: 337 },
@@ -177,6 +178,24 @@ test('vocabulary test exposes 12 quick and 30 accurate questions', () => {
   const accurate = sandbox.__CWB_TEST__.buildVocabularyTest(broad, ['cet4'], 'accurate', () => 0.5)
   assert.equal(quick.items.length, 12)
   assert.equal(accurate.items.length, 30)
+})
+
+test('word segmentation does not match a term crossing a Chinese word boundary', () => {
+  const sandbox = ctxForClient()
+  const index = sandbox.__CWB_TEST__.buildContextIndex(packData, ['cet4'])
+  const known = sandbox.__CWB_TEST__.transformChineseText('现在先点一下。', index, 4, {
+    mode: 'gloss',
+    context: '现在先点一下。',
+    profile: { knownRank: 1000, saved: {} },
+  })
+  assert.equal(known.filter((segment) => segment.type === 'word').length, 0)
+  const first = sandbox.__CWB_TEST__.transformChineseText('现在先点一下。', index, 4, {
+    mode: 'gloss',
+    context: '现在先点一下。',
+    profile: { knownRank: 0, saved: {} },
+  })
+  const words = first.filter((segment) => segment.type === 'word')
+  assert.equal(words.some((word) => word.entry.w === 'previously' || word.term === '在先'), false)
 })
 
 test('gloss, replace and hover keep the right surface', () => {
