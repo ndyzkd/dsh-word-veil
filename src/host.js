@@ -1546,7 +1546,7 @@ export function createService(options = {}) {
   })
 }
 
-export const inject = ['webServer']
+export const inject = ['webServer', 'llm']
 
 /** Cordis plugin entry: capture events and serve the local routes. */
 export function apply(ctx) {
@@ -1554,7 +1554,7 @@ export function apply(ctx) {
     const service = createService({
       dataDir: resolveDataDir(),
       logger: ctx?.logger ?? console,
-      llm: ctx?.llm ?? (typeof ctx?.get === 'function' ? ctx.get('llm') : null),
+      llm: ctx?.llm ?? null,
     })
     if (typeof ctx?.effect === 'function') {
       ctx.effect(() => () => service.dispose(), 'dsh-word-veil: flush')
