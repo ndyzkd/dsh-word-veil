@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Right-click a veiled word for a quick menu: lower or reset its manual unfamiliarity level, and undo the most recent “I know this” action.
+- Word matching now respects Chinese word boundaries (Intl.Segmenter), so phrases such as `现在先` no longer match the inner `在先` and produce `previously`.
+- Gloss annotation is larger, bolder and higher contrast.
+
 ## 1.1.0 (2026-11-28)
 
 - Vocabulary profile: quick 12-question and accurate 30-question tests, plus manual number/level input; default known threshold 1000.

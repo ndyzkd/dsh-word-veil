@@ -56,6 +56,10 @@ const DICTS = {
     markUnknown: '不熟 +1',
     markKnown: '我学会了',
     tipManualUnknown: '手动不熟',
+    menuManualLower: '不熟等级 -1',
+    menuManualReset: '重置不熟等级',
+    menuUndoKnown: '撤销上一次“我学会了”',
+    menuUndoKnownWord: '撤销“我学会了”：{w}',
     vocabTitle: '你的词汇量',
     vocabHint: '先估一个范围，词纱只注释你还不熟的词；随时可以重测。',
     vocabQuick: '简单测（12 题）',
@@ -301,6 +305,10 @@ const DICTS = {
     markUnknown: 'Not familiar +1',
     markKnown: 'I know this',
     tipManualUnknown: 'Manual level',
+    menuManualLower: 'Unfamiliar level -1',
+    menuManualReset: 'Reset unfamiliar level',
+    menuUndoKnown: 'Undo last “I know this”',
+    menuUndoKnownWord: 'Undo “I know this”: {w}',
     vocabTitle: 'Your vocabulary',
     vocabHint: 'Estimate a band first; the veil only annotates words you do not know yet. Retest anytime.',
     vocabQuick: 'Quick test (12)',
@@ -965,6 +973,12 @@ const STYLES = `
 .cwb-tipButton:hover{background:color-mix(in srgb,var(--dsw-alias-tooltip-label,#fff) 22%,transparent)}
 .cwb-tipHint{color:color-mix(in srgb,var(--dsw-alias-tooltip-label,#f9fafb) 64%,transparent);font-size:10px}
 .cwb-wordTip{pointer-events:auto}
+.cwb-wordMenu{position:fixed;z-index:1001;display:flex;flex-direction:column;gap:2px;min-width:190px;max-width:280px;padding:5px;border:.5px solid color-mix(in srgb,var(--dsw-alias-tooltip-label,#f9fafb) 24%,transparent);border-radius:9px;background:var(--dsw-alias-tooltip-bg,#1f2937);color:var(--dsw-alias-tooltip-label,#f9fafb);box-shadow:0 8px 24px rgba(0,0,0,.28);font:400 12px/1.4 var(--dsw-font-sans,system-ui,sans-serif)}
+.cwb-wordMenu[hidden]{display:none}
+.cwb-wordMenuItem{display:block;width:100%;padding:5px 8px;border:0;border-radius:6px;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.cwb-wordMenuItem:hover,.cwb-wordMenuItem:focus-visible{background:color-mix(in srgb,var(--dsw-alias-tooltip-label,#fff) 16%,transparent);outline:none}
+.cwb-wordMenuItem:disabled{opacity:.45;cursor:default}
+.cwb-wordMenuHint{padding:2px 8px 3px;color:color-mix(in srgb,var(--dsw-alias-tooltip-label,#f9fafb) 58%,transparent);font-size:10px}
 .cwb-vocabCurrent{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap;margin:6px 0}
 .cwb-vocabTest{margin-top:10px;padding-top:10px;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}
 .cwb-vocabPrompt{font-size:22px;font-weight:650;letter-spacing:.01em;margin:10px 0 2px}
@@ -2507,7 +2521,10 @@ class ConversationTextVeil {
     this.globalEnabled = false
     this.pendingAdds = new Set()
     this.pendingUnknown = new Map()
+    this.pendingManual = new Map()
     this.pendingKnown = new Set()
+    this.lastKnown = null
+    this.wordMenu = null
     this.rowChoices = new WeakMap()
     this.refinedRows = new WeakSet()
     this.refineCalls = 0
@@ -2521,6 +2538,7 @@ class ConversationTextVeil {
     this.tip = null
     this.tipTarget = null
     this.onClick = this.onClick.bind(this)
+    this.onContextMenu = this.onContextMenu.bind(this)
     this.onKeyDown = this.onKeyDown.bind(this)
     this.onPointerOver = this.onPointerOver.bind(this)
     this.onPointerOut = this.onPointerOut.bind(this)
@@ -2544,6 +2562,7 @@ class ConversationTextVeil {
       attributeFilter: ['data-streaming', 'data-chat-flow-kind', 'data-conversation-session'],
     })
     document.addEventListener('click', this.onClick, true)
+    document.addEventListener('contextmenu', this.onContextMenu, true)
     document.addEventListener('keydown', this.onKeyDown, true)
     document.addEventListener('mouseover', this.onPointerOver, true)
     document.addEventListener('mouseout', this.onPointerOut, true)
@@ -2610,6 +2629,7 @@ class ConversationTextVeil {
     const bump = this.pendingUnknown.get(word) ?? 0
     const base = saved ?? (this.pendingAdds.has(word) ? { w: word, srs: {} } : null)
     if (!base) return null
+    if (this.pendingManual.has(word)) return { ...base, manualUnknown: this.pendingManual.get(word) }
     if (bump <= 0) return base
     return { ...base, manualUnknown: Math.min(5, (base.manualUnknown ?? 0) + bump) }
   }
@@ -2898,6 +2918,96 @@ class ConversationTextVeil {
     if (this.tip) this.tip.hidden = true
   }
 
+  showWordMenu(span, x, y) {
+    if (typeof document === 'undefined' || !span?.isConnected) return
+    const entry = this.spanEntries.get(span) ?? this.entryForWord(span.dataset.cwbWord)
+    if (!entry) return
+    this.hideTip()
+    this.hideWordMenu()
+    const saved = this.state?.words?.[entry.w]
+    const current = this.pendingManual.has(entry.w)
+      ? this.pendingManual.get(entry.w)
+      : Number(saved?.manualUnknown) || 0
+    const menu = document.createElement('div')
+    menu.className = 'cwb-wordMenu'
+    menu.setAttribute('role', 'menu')
+    const addItem = (label, action, disabled = false) => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'cwb-wordMenuItem'
+      button.setAttribute('role', 'menuitem')
+      button.dataset.cwbMenuAction = action
+      button.dataset.cwbWord = entry.w
+      button.textContent = label
+      button.disabled = disabled
+      menu.appendChild(button)
+    }
+    addItem(this.t('menuManualLower'), 'manual-lower', !saved || current <= 0)
+    addItem(this.t('menuManualReset'), 'manual-reset', !saved || current === 0)
+    if (this.lastKnown) {
+      addItem(this.t('menuUndoKnownWord').replace('{w}', this.lastKnown.w), 'undo-known')
+    }
+    if (!saved) {
+      const hint = document.createElement('div')
+      hint.className = 'cwb-wordMenuHint'
+      hint.textContent = this.t('tipAdd')
+      menu.appendChild(hint)
+    }
+    document.body.appendChild(menu)
+    const rect = menu.getBoundingClientRect()
+    const margin = 8
+    menu.style.left = `${Math.round(Math.max(margin, Math.min(x, window.innerWidth - rect.width - margin)))}px`
+    menu.style.top = `${Math.round(Math.max(margin, Math.min(y, window.innerHeight - rect.height - margin)))}px`
+    this.wordMenu = menu
+  }
+
+  hideWordMenu() {
+    this.wordMenu?.remove()
+    this.wordMenu = null
+  }
+
+  handleWordMenuAction(button) {
+    if (!button) return
+    const word = button.dataset.cwbWord
+    const action = button.dataset.cwbMenuAction
+    this.hideWordMenu()
+    if (action === 'manual-lower') this.adjustManual(word, -1)
+    else if (action === 'manual-reset') this.adjustManual(word, 0)
+    else if (action === 'undo-known') this.undoLastKnown()
+  }
+
+  adjustManual(word, delta) {
+    const saved = this.state?.words?.[word]
+    if (!saved) return
+    const current = this.pendingManual.has(word) ? this.pendingManual.get(word) : (Number(saved.manualUnknown) || 0)
+    const next = Math.max(0, Math.min(5, delta === 0 ? 0 : current + delta))
+    if (next === current) return
+    this.pendingManual.set(word, next)
+    this.refreshStates()
+    void this.app.send('updateWord', { w: word, manualUnknown: next }).then(() => {
+      this.pendingManual.delete(word)
+      this.refreshStates()
+    }).catch(() => {
+      this.pendingManual.delete(word)
+      this.refreshStates()
+    })
+  }
+
+  undoLastKnown() {
+    const known = this.lastKnown
+    if (!known) return
+    this.lastKnown = null
+    this.hideWordMenu()
+    void (async () => {
+      try {
+        await this.app.send('setKnown', { w: known.w, known: false })
+        if (known.manualUnknown > 0) await this.app.send('updateWord', { w: known.w, manualUnknown: known.manualUnknown })
+      } catch {
+        this.lastKnown = known
+      }
+    })()
+  }
+
   restore(root = document) {
     if (typeof document === 'undefined' || !root) return
     if (this.tipTarget && root.contains?.(this.tipTarget)) this.hideTip()
@@ -2908,6 +3018,14 @@ class ConversationTextVeil {
   }
 
   onClick(event) {
+    const menuAction = event.target?.closest?.('[data-cwb-menu-action]')
+    if (menuAction) {
+      event.preventDefault()
+      event.stopPropagation()
+      this.handleWordMenuAction(menuAction)
+      return
+    }
+    if (this.wordMenu && !this.wordMenu.contains(event.target)) this.hideWordMenu()
     const action = event.target?.closest?.('[data-cwb-action]')
     if (action) {
       event.preventDefault()
@@ -2924,7 +3042,20 @@ class ConversationTextVeil {
     this.markUnfamiliar(span.dataset.cwbWord)
   }
 
+  onContextMenu(event) {
+    const span = event.target?.closest?.('.cwb-enword')
+    if (!span) return
+    event.preventDefault()
+    event.stopPropagation()
+    this.showWordMenu(span, event.clientX, event.clientY)
+  }
+
   onKeyDown(event) {
+    if (event.key === 'Escape') {
+      this.hideWordMenu()
+      this.hideTip()
+      return
+    }
     if (event.key !== 'Enter' && event.key !== ' ') return
     const span = event.target?.closest?.('.cwb-enword')
     if (!span) return
@@ -2956,10 +3087,12 @@ class ConversationTextVeil {
   }
 
   onScroll() {
+    this.hideWordMenu()
     this.hideTip()
   }
 
   onResize() {
+    this.hideWordMenu()
     this.hideTip()
   }
 
@@ -2988,8 +3121,11 @@ class ConversationTextVeil {
 
   markKnown(word) {
     if (!word) return
+    const saved = this.effectiveSavedWord(word) ?? this.state?.words?.[word]
+    this.lastKnown = { w: word, manualUnknown: Number(saved?.manualUnknown) || 0 }
     this.pendingKnown.add(word)
     this.hideTip()
+    this.hideWordMenu()
     this.restoreWord(word)
     this.schedule()
     void this.app.send('setKnown', { w: word, known: true }).then(() => {
@@ -2997,6 +3133,7 @@ class ConversationTextVeil {
       this.refreshStates()
     }).catch(() => {
       this.pendingKnown.delete(word)
+      this.lastKnown = null
       this.schedule()
     })
   }
@@ -3007,6 +3144,7 @@ class ConversationTextVeil {
     if (this.unsubscribe) this.unsubscribe()
     if (typeof document !== 'undefined') {
       document.removeEventListener('click', this.onClick, true)
+      document.removeEventListener('contextmenu', this.onContextMenu, true)
       document.removeEventListener('keydown', this.onKeyDown, true)
       document.removeEventListener('mouseover', this.onPointerOver, true)
       document.removeEventListener('mouseout', this.onPointerOut, true)
@@ -3014,6 +3152,7 @@ class ConversationTextVeil {
       document.removeEventListener('focusout', this.onFocusOut, true)
       document.removeEventListener('scroll', this.onScroll, true)
       window.removeEventListener('resize', this.onResize)
+      this.hideWordMenu()
       this.restore(document)
       this.tip?.remove()
       this.tip = null
