@@ -2844,6 +2844,7 @@ class ConversationTextVeil {
     tip.className = 'cwb-wordTip'
     tip.setAttribute('role', 'tooltip')
     tip.hidden = true
+    tip.addEventListener('pointerleave', () => this.hideTip())
     document.body.appendChild(tip)
     this.tip = tip
   }
