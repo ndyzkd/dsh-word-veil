@@ -1140,7 +1140,7 @@ select.cwb-input{appearance:auto;padding-right:8px;cursor:pointer}
 .cwb-tipButton{height:26px;padding:0 8px;border-radius:7px;font-weight:550}
 .cwb-switchTrack{background:#6b7280}
 .cwb-switch input:checked + .cwb-switchTrack{background:var(--cwb-accent)}
-@media (max-width:760px){.cwb-header{padding:16px}.cwb-title{font-size:21px}.cwb-headerTools{justify-content:flex-start}.cwb-titleRow{align-items:flex-start}.cwb-tabs{width:100%;overflow-x:auto}.cwb-tab{flex:1 0 auto}}
+@media (max-width:760px){.cwb-header{padding:16px}.cwb-title{font-size:21px}.cwb-titleRow{flex-wrap:wrap}.cwb-headerTools{width:100%;justify-content:space-between}.cwb-titleRow{align-items:flex-start}.cwb-tabs{width:100%;overflow-x:auto}.cwb-tab{flex:1 0 auto}}
 @media (max-width:640px){.cwb-page{padding:16px 14px 34px}.cwb-brandMark{width:36px;height:36px;border-radius:12px;font-size:18px}.cwb-title{font-size:20px}.cwb-card{padding:14px}.cwb-stat{padding:11px}.cwb-wordRow{gap:7px;padding:10px}.cwb-word{min-width:82px}.cwb-meaning{font-size:12px}.cwb-segmented{width:100%;overflow-x:auto;flex-wrap:nowrap}.cwb-actions .cwb-btn{flex:0 1 auto}}
 @media (prefers-reduced-motion:reduce){.cwb-btn,.cwb-tab,.cwb-pack,.cwb-input,.cwb-select,.cwb-wordRow{transition:none}}
 `
