@@ -2,13 +2,13 @@
 
 > A display-layer word veil for DeepSeek Harness. Exam words in assistant replies are shown in English while the original Chinese stays in the session; a wordbook and spaced review live beside it.
 
-**Status:** `v1.1.0` preview, `v1.0.0` first public release. Desktop DSH only. No telemetry. The local veil never makes network requests; optional context refinement uses the DSH model only when explicitly enabled.
+**Status:** `v1.1.0` preview, `v1.0.0` first public release. Desktop DSH only. No telemetry. The local veil never makes network requests. Context refinement is on by default, but it stays inert until a provider and model are configured; then it uses only the configured DSH model.
 
 ## What it does
 
 - **Word veil:** with the master switch on, selected exam words in settled assistant replies get a light English gloss while the Chinese sentence stays readable. Dotted underline, hover/focus card and click-to-collect work as before; `replace` and `hover` modes are also available. Code, paths, commands and links are left alone.
 - **Vocabulary profile:** a quick 12-question test, a more accurate 30-question test, or a manual estimate. Words below the estimated known threshold are not annotated, so `look` and other basic words stay out of the veil by default.
-- **Context-aware choice:** a local candidate index uses verified short senses and a small reviewed collocation table (`看电影` → watch, `看书` → read, `看医生` → see); ambiguous cases are skipped rather than guessed. An optional, off-by-default refinement can ask the configured DSH model to choose only from the supplied candidates.
+- **Context-aware choice:** a local candidate index uses verified short senses and a small reviewed collocation table (`看电影` → watch, `看书` → read, `看医生` → see); ambiguous cases are skipped rather than guessed. Context refinement is on by default but requires a provider/model; when configured, it may ask the DSH model to choose only from the supplied candidates. Until then the header shows a red configuration warning and no model is called.
 - **Manual unfamiliarity and known words:** clicking a veiled word adds it to the wordbook and raises its manual unfamiliarity level (+1 per click). Repeated clicks deepen the colour from amber to orange to red. Right-click a word for a quick menu to lower/reset that level or undo the last “I know this” action. “I know this” hides the word from the veil permanently until re-enabled in the wordbook.
 - **Per-conversation switch:** a temporary switch in the conversation header follows the master switch by default. It can show the veil in one conversation without turning on collection, review or the pending badge.
 - **Exam packs:** Primary (PEP + Join In), KET, PET, Gaokao, CET-4, CET-6 and the postgraduate entrance exam. All packs use ECDICT for phonetics, POS and Chinese meanings; pack membership is kept as headword lists.
@@ -44,7 +44,7 @@ Install the package `dsh-word-veil` through DSH's plugin manager, then fully res
 ## Privacy
 
 - No telemetry, analytics or remote API calls in the default configuration.
-- **Optional context refinement:** off by default. When enabled, only the current sentence, the Chinese term and the candidate English words are sent to the DSH model you configure; the full conversation, wordbook, exam dates and file paths are not sent. This consumes model tokens.
+- **Context refinement:** enabled by default, but **no model is called until both provider and model are filled in**. Once configured, only the current sentence, the Chinese term and the candidate English words are sent to the DSH model; the full conversation, wordbook, exam dates and file paths are not sent. This consumes model tokens.
 - Auto-capture is opt-in; it reads local session messages and stores only words plus a short context fragment, never a full message.
 - Wordbook, inbox and backups stay in the local DSH data directory.
 - The Host routes listen on loopback and reject non-loopback requests.

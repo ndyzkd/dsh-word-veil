@@ -7,7 +7,9 @@
 - Word matching now respects Chinese word boundaries (Intl.Segmenter), so phrases such as `现在先` no longer match the inner `在先` and produce `previously`.
 - Gloss annotation is larger, bolder and higher contrast.
 - Unified the panel visual system: one token-based surface/rhythm/control language, a branded header, pill tab bar, consistent cards, inputs, buttons, tags, stat tiles, empty states and responsive layout across onboarding, today, wordbook, review and settings.
-- 68 tests.
+- Context refinement now defaults on for new settings; if enabled with no provider/model, the panel header and Settings show a red dot + red warning, and no model call is made.
+- Pending sidebar dot now clears when the panel is opened, while later new due/new-auto counts can light it again.
+- 69 tests.
 
 ## 1.1.0 (2026-11-28)
 

@@ -180,6 +180,15 @@ test('vocabulary test exposes 12 quick and 30 accurate questions', () => {
   assert.equal(accurate.items.length, 30)
 })
 
+test('context refinement warns only when enabled without a provider or model', () => {
+  const sandbox = ctxForClient()
+  const { refineNeedsConfig } = sandbox.__CWB_TEST__
+  assert.equal(refineNeedsConfig({ veil: { refine: { enabled: false, provider: '', model: '' } } }), false)
+  assert.equal(refineNeedsConfig({ veil: { refine: { enabled: true, provider: '', model: '' } } }), true)
+  assert.equal(refineNeedsConfig({ veil: { refine: { enabled: true, provider: 'deepseek-official', model: '' } } }), true)
+  assert.equal(refineNeedsConfig({ veil: { refine: { enabled: true, provider: 'deepseek-official', model: 'deepseek-v4-flash' } } }), false)
+})
+
 test('word segmentation does not match a term crossing a Chinese word boundary', () => {
   const sandbox = ctxForClient()
   const index = sandbox.__CWB_TEST__.buildContextIndex(packData, ['cet4'])

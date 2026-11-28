@@ -31,6 +31,8 @@ test('manual unfamiliarity and known whitelist persist without touching SRS', ()
   const ctx = tempService()
   try {
     ctx.service.execute({ id: 'v2-onboard', type: 'completeOnboarding', payload: { packs: { enabled: ['cet4'], primary: 'cet4' } } })
+    assert.equal(ctx.service.state.settings.veil.refine.enabled, true, 'context refinement defaults on')
+    assert.equal(ctx.service.state.settings.veil.vocab.knownRank, 1000)
     const first = ctx.service.execute({ id: 'v2-mark-1', type: 'markUnfamiliar', payload: { w: 'look' } })
     assert.equal(first.ok, true)
     assert.equal(first.result.manualUnknown, 1)

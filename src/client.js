@@ -85,8 +85,10 @@ const DICTS = {
     veilHover: '悬停',
     veilMaxBlock: '每段最多注释',
     veilSave: '保存词纱设置',
-    veilAdvanced: '语境精修（可选，默认关闭）',
+    veilAdvanced: '语境精修（默认开启）',
     veilRefineHint: '开启后，只有本地拿不准的句子会发送给 DSH 已配置模型；产生 token 消耗。',
+    refineNeedsConfig: '语境精修未配置模型',
+    refineNeedsConfigHint: '语境精修已开启，但 provider/model 为空；当前不会调用模型。点击进入设置。',
     veilProvider: 'Provider',
     veilModel: 'Model',
     veilKnownCount: '已学会单词',
@@ -345,8 +347,10 @@ const DICTS = {
     veilHover: 'Hover',
     veilMaxBlock: 'Max per paragraph',
     veilSave: 'Save veil settings',
-    veilAdvanced: 'Context refinement (optional, off)',
+    veilAdvanced: 'Context refinement (on by default)',
     veilRefineHint: 'When on, only locally uncertain sentences go to the configured DSH model; token usage applies.',
+    refineNeedsConfig: 'Context refinement has no model',
+    refineNeedsConfigHint: 'Context refinement is on but provider/model is empty; no model will be called. Click to open Settings.',
     veilProvider: 'Provider',
     veilModel: 'Model',
     veilKnownCount: 'Known words',
@@ -748,6 +752,9 @@ class BadgeStore {
     this.app = app
     this.listeners = new Set()
     this.openedDay = readJson(BADGE_KEY, {})?.openedDay ?? ''
+    const savedBadge = readJson(BADGE_KEY, {})
+    this.openedDue = Number(savedBadge?.openedDue) || 0
+    this.openedNewAuto = Number(savedBadge?.openedNewAuto) || 0
     this.forceUntil = 0
     this.timer = null
     this.previewTimer = null
@@ -775,12 +782,16 @@ class BadgeStore {
     const { state, summary } = this.app.getSnapshot()
     const enabled = state?.settings?.enabled !== false && state?.settings?.badge?.enabled !== false
     const today = dayKey()
+    const due = Math.max(0, Number(summary?.dueCount) || 0)
+    const newAuto = Math.max(0, Number(summary?.newAutoCount) || 0)
     if (this.panelOpen && this.openedDay !== today) {
-      this.openedDay = today
-      writeJson(BADGE_KEY, { openedDay: this.openedDay })
+      this.recordOpened(due, newAuto)
+    } else if (this.panelOpen && (due > this.openedDue || newAuto > this.openedNewAuto)) {
+      this.recordOpened(due, newAuto)
     }
     const acted = summary?.actedToday === true
-    const pending = (summary?.dueCount ?? 0) > 0 || (summary?.newAutoCount ?? 0) > 0
+    const pending = due > 0 || newAuto > 0
+    const unseen = due > this.openedDue || newAuto > this.openedNewAuto
     let on = false
     let reason = ''
     if (Date.now() < this.forceUntil) {
@@ -789,7 +800,9 @@ class BadgeStore {
     } else if (enabled) {
       if (acted) {
         on = false
-      } else if (pending) {
+      } else if (this.panelOpen) {
+        on = false
+      } else if (pending && unseen) {
         on = true
         reason = 'pending'
       } else if (this.openedDay !== today) {
@@ -800,9 +813,20 @@ class BadgeStore {
     this.set({ on, reason })
   }
 
-  markOpened() {
+  recordOpened(due = 0, newAuto = 0) {
     this.openedDay = dayKey()
-    writeJson(BADGE_KEY, { openedDay: this.openedDay })
+    this.openedDue = Math.max(0, Number(due) || 0)
+    this.openedNewAuto = Math.max(0, Number(newAuto) || 0)
+    writeJson(BADGE_KEY, {
+      openedDay: this.openedDay,
+      openedDue: this.openedDue,
+      openedNewAuto: this.openedNewAuto,
+    })
+  }
+
+  markOpened() {
+    const { summary } = this.app.getSnapshot()
+    this.recordOpened(summary?.dueCount, summary?.newAutoCount)
     this.compute()
   }
 
@@ -1062,6 +1086,10 @@ const STYLES = `
 .cwb-statusDot{width:6px;height:6px;border-radius:50%;background:var(--cwb-muted);box-shadow:0 0 0 2px color-mix(in srgb,var(--cwb-muted) 16%,transparent)}
 .cwb-status[data-on="true"]{color:var(--cwb-heat-mastered)}
 .cwb-status[data-on="true"] .cwb-statusDot{background:var(--cwb-heat-mastered);box-shadow:0 0 0 2px color-mix(in srgb,var(--cwb-heat-mastered) 18%,transparent)}
+.cwb-warnChip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid color-mix(in srgb,var(--cwb-danger) 32%,transparent);border-radius:999px;background:color-mix(in srgb,var(--cwb-danger) 9%,transparent);color:var(--cwb-danger);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.cwb-warnChip:hover{background:color-mix(in srgb,var(--cwb-danger) 14%,transparent)}
+.cwb-warnDot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--cwb-danger);box-shadow:0 0 0 3px color-mix(in srgb,var(--cwb-danger) 13%,transparent)}
+.cwb-warnLine{display:flex;align-items:flex-start;gap:7px;margin-top:9px;padding:9px 10px;border:1px solid color-mix(in srgb,var(--cwb-danger) 22%,transparent);border-radius:9px;background:color-mix(in srgb,var(--cwb-danger) 7%,transparent);color:var(--cwb-danger);font-size:11.5px;line-height:1.5}
 .cwb-examSwitch{gap:5px;flex-wrap:nowrap;overflow-x:auto;padding:5px;border:1px solid var(--cwb-line);border-radius:var(--cwb-radius);background:var(--cwb-surface-2);scrollbar-width:thin}
 .cwb-examSwitch .cwb-label{flex:none;padding:0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
 .cwb-examSwitch .cwb-btn{flex:none;height:27px;padding:0 10px;border-color:transparent;background:transparent;box-shadow:none;color:var(--cwb-ink-2);font-size:12px}
@@ -2189,6 +2217,11 @@ function SettingsTab({ t, snapshot }) {
           h('input', { className: 'cwb-input', value: refineProvider, onChange: (event) => setRefineProvider(event.target.value) })),
         h('label', { className: 'cwb-field' }, h('span', { className: 'cwb-label' }, t('veilModel')),
           h('input', { className: 'cwb-input', value: refineModel, onChange: (event) => setRefineModel(event.target.value) }))) : null,
+      refineEnabled && (!refineProvider.trim() || !refineModel.trim())
+        ? h('div', { className: 'cwb-warnLine' },
+          h('span', { className: 'cwb-warnDot', 'aria-hidden': 'true' }),
+          h('span', null, t('refineNeedsConfigHint')))
+        : null,
       h('div', { className: 'cwb-actions' }, h('button', { className: 'cwb-btn cwb-btnPrimary', type: 'button', disabled: Boolean(busy), onClick: saveVeil }, t('veilSave'))),
       h(VocabularyCard, { t, snapshot, profile: vocab, embedded: true, onChange: (next) => { void saveVocab(next) }, packIds: enabled })),
     h('section', { className: 'cwb-card' },
@@ -2404,6 +2437,12 @@ function wordHeat(word) {
   return { ...base, ...result }
 }
 
+
+function refineNeedsConfig(settings) {
+  const refine = settings?.veil?.refine
+  if (refine?.enabled !== true) return false
+  return !String(refine.provider ?? '').trim() || !String(refine.model ?? '').trim()
+}
 
 const CJK_CHAR_RE = /[\u4e00-\u9fff]/
 const CHINESE_SEGMENTER = typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function'
@@ -3455,6 +3494,7 @@ function Shell({ t, snapshot }) {
   const settings = snapshot.state?.settings ?? {}
   const packs = snapshot.packs ?? []
   const primary = settings.packs?.primary ?? ''
+  const refineWarn = refineNeedsConfig(settings)
   const switchPack = async (id) => {
     if (busy || id === primary) return
     setBusy(`pack-${id}`)
@@ -3470,6 +3510,12 @@ function Shell({ t, snapshot }) {
       h('div', { className: 'cwb-titleRow' },
         h(BrandHeading, { title: t('title'), subtitle: t('subtitle') }),
         h('div', { className: 'cwb-headerTools' },
+          refineWarn ? h('button', {
+            type: 'button',
+            className: 'cwb-warnChip',
+            title: t('refineNeedsConfigHint'),
+            onClick: () => setTab('settings'),
+          }, h('span', { className: 'cwb-warnDot', 'aria-hidden': 'true' }), t('refineNeedsConfig')) : null,
           h('span', { className: 'cwb-status', 'data-on': snapshot.connected ? 'true' : 'false' },
             h('span', { className: 'cwb-statusDot', 'aria-hidden': 'true' }),
             snapshot.connected ? t('connected') : t('disconnected')),
@@ -3542,6 +3588,7 @@ function apply(ctx) {
       scoreVocabularyTest, definitionUsable, primaryMeaningOf, senseForTerm,
       CONTEXT_PHRASES, VocabularyCard, Onboarding, SettingsTab,
       sortWordbook, wordMasteryScore, wordErrorScore, WORD_SORT_OPTIONS,
+      refineNeedsConfig,
       ConversationVeilHeader,
       wordHeat, formatConversationMeta, conversationVeilEnabled, setConversationVeilOverride,
       clearConversationVeilOverride, conversationVeilOverrides,

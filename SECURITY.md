@@ -4,7 +4,7 @@
 
 - Wordbook, inbox, and backups: `~/.dsh/plugins-data/dsh-word-veil/`.
 - Default behavior has no telemetry and makes no runtime network requests.
-- **Optional context refinement** is the only model path. It is off by default, uses the DSH model configured by the user, and sends only the current sentence, Chinese term and candidate English words. It never sends the full conversation, wordbook, exam dates or file paths. Users must enable it in Settings and are warned about token usage.
+- **Context refinement** is the only model path. It is enabled by default but makes **no model calls until both provider and model are configured**. Once configured, it uses the DSH model and sends only the current sentence, Chinese term and candidate English words. It never sends the full conversation, wordbook, exam dates or file paths. An unconfigured state shows a red warning in the panel header.
 
 ## Auto-capture
 

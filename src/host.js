@@ -291,7 +291,7 @@ function normalizeSettings(raw, packIds) {
       testedAt: isValidDay(rawVocab.testedAt) ? rawVocab.testedAt : '',
     },
     refine: {
-      enabled: rawVeil.refine?.enabled === true,
+      enabled: rawVeil.refine?.enabled !== false,
       provider: String(rawVeil.refine?.provider ?? '').slice(0, 120),
       model: String(rawVeil.refine?.model ?? '').slice(0, 160),
       maxSentencesPerReply: clampInt(rawVeil.refine?.maxSentencesPerReply, 2, 1, 4),

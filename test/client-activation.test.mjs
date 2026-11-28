@@ -198,6 +198,9 @@ test('pending dot follows due/new, acted, opened and disabled states', () => {
   assert.equal(badge.getSnapshot().on, true, 'pending reviews light the dot')
   assert.equal(badge.getSnapshot().reason, 'pending')
 
+  badge.markOpened()
+  assert.equal(badge.getSnapshot().on, false, 'opening the panel clears the dot even while reviews remain due')
+
   app.update({ state: { settings: { enabled: true, badge: { enabled: true } } }, summary: { dueCount: 2, newAutoCount: 0, actedToday: true } })
   assert.equal(badge.getSnapshot().on, false, 'one real retrieval clears the dot for the day')
 
